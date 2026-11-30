@@ -148,7 +148,7 @@ fieldset:disabled{opacity:.5}
 <body>
 
 <div class="wrap">
-  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.11.30-2</small></h1>
+  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.11.30-3</small></h1>
     <div style="display:flex;gap:8px;align-items:center"><select id="langSel" aria-label="Jazyk / Language"><option value="cs">CZ</option><option value="en">GB</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
     <a href="index.html" target="_blank" rel="noopener" title="Otevře se v nové kartě – spoušť zůstane připojená tady" class="btn" id="simLink" style="text-decoration:none;padding:6px 10px">🎯 Simulátor</a><div class="tabs" role="group" aria-label="Záložky"><button id="tZ" aria-pressed="true">Záznamy</button><button id="tN" aria-pressed="false">Nastavení</button></div></div></div>
   <div class="conn"><span class="dot" id="dot"></span><div class="txt" id="connTxt"><b>Spoušť nepřipojena</b></div>
@@ -242,6 +242,12 @@ fieldset:disabled{opacity:.5}
           <select id="poklep"><option value="1">Zapnuto – 3× ťuknout = START, 2× = STOP</option><option value="0">Vypnuto</option></select>
           <span class="hint">Rychle ťukněte prstem na krabičku (ťuky do půl sekundy po sobě). <b>3×</b> spustí záznam novou položkou – zelená LED svítí 1,5 s. <b>2×</b> záznam zastaví – svítí červená. Ťuky do 4 s po ráně se nepočítají (otevírání zbraně). Na střelnici mějte režim „záznam“, ne „VR + záznam“ – jinak se ťuk může vzít jako výstřel naprázdno. Pípnutí jen s piezo pípákem mezi D1 a GND.</span>
           <span class="msg" id="poklepMsg"></span></div>
+        <div class="row"><label for="hlasSel">Hlas z pieza</label>
+          <select id="hlasSel"><option value="0">Vypnutý – jen melodie (doporučeno)</option><option value="1">Zapnutý – melodie + hlas</option></select>
+          <span class="hint">START = 3 tóny nahoru, KONEC = 3 tóny dolů, záznam běží = krátké pípnutí, připojeno = 2 nahoru, odpojeno = 2 dolů, slabá baterie = 3 hluboká. Firmware 25 a novější.</span><span class="msg" id="hlasMsg"></span></div>
+        <div class="row"><label for="zamPin">Zámek spouště (PIN)</label>
+          <div class="inl"><input type="text" id="zamPin" inputmode="numeric" maxlength="8" placeholder="4–8 číslic" style="flex:1;min-width:0"><button class="btn" id="zamBtn">Zamknout</button><button class="btn" id="zamZrus">Zrušit zámek</button></div>
+          <span class="hint">Zamčená spoušť bez PINu nic nestáhne ani nenastaví (Bluetooth i kabel). VR spoušť do Questu funguje dál. Tento telefon si PIN zapamatuje. Firmware 25 a novější.</span><span class="msg" id="zamMsg"></span></div>
         <div class="row"><label for="poklepG">Síla ťuku</label>
           <select id="poklepG"><option value="0.8">Citlivé – od 0,8 g</option><option value="1.2">Střední – od 1,2 g</option><option value="1.8">Tvrdší – od 1,8 g</option><option value="2.5">Tvrdé – od 2,5 g</option></select>
           <select id="poklepMax" aria-label="Nejvýš"><option value="3">nejvýš 3 g</option><option value="5">nejvýš 5 g</option><option value="8">nejvýš 8 g</option></select>
@@ -269,7 +275,7 @@ fieldset:disabled{opacity:.5}
         <button class="btn danger" id="clearApp">Smazat všechny záznamy v aplikaci</button>
       </div>
       <div class="card fs">
-        <p class="explain">Verze aplikace: <b>2026.11.30-2</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
+        <p class="explain">Verze aplikace: <b>2026.11.30-3</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
         <h2>Komunikace</h2>
         <div class="log" id="log"></div>
       </div>
@@ -950,6 +956,29 @@ const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU = '6e400002-b5a3-f393-e0
 let dev = null, rx = null, tx = null, inBuf = '', listeners = [], wq = Promise.resolve();
 const enc = new TextEncoder(), dec = new TextDecoder();
 const connected = () => kabel() || !!(dev && dev.gatt && dev.gatt.connected && rx);
+$('hlasSel').onchange = async e => { if (!connected()) { $('hlasMsg').textContent = 'Nejdřív připojte spoušť.'; return; }
+  try { const r = await ask('hlas ' + e.target.value, ['H ', '?'], 3000); $('hlasMsg').textContent = r && r.startsWith('H ') ? 'Uloženo ✓' : 'Spoušť to neumí – nahrajte firmware 25.'; } catch (x) { $('hlasMsg').textContent = 'Chyba: ' + x.message; } };
+function zamPinUloz(pin) { const id = spoustId(); if (!id) return; let l = spSeznam(); if (!l.find(s => spShoda(s, id))) { spPridej(id, ''); l = spSeznam(); }
+  const z = l.find(s => spShoda(s, id)); if (pin) z.pin = pin; else delete z.pin; spUloz(l); }
+$('zamBtn').onclick = async () => { const pin = $('zamPin').value.trim(); if (!/^\d{4,8}$/.test(pin)) { $('zamMsg').textContent = 'PIN musí mít 4 až 8 číslic.'; return; }
+  if (!connected()) { $('zamMsg').textContent = 'Nejdřív připojte spoušť.'; return; }
+  try { const r = await ask('zamek ' + pin, ['L ', '?'], 3000); if (/zamek=1/.test(r || '')) { zamPinUloz(pin); $('zamMsg').textContent = 'Zamčeno ✓ – PIN si telefon pamatuje.'; $('zamPin').value = ''; } else $('zamMsg').textContent = 'Nepovedlo se: ' + (r || 'bez odpovědi'); } catch (x) { $('zamMsg').textContent = 'Chyba: ' + x.message; } };
+$('zamZrus').onclick = async () => { if (!connected()) { $('zamMsg').textContent = 'Nejdřív připojte spoušť.'; return; }
+  try { const r = await ask('zamek_zrusit', ['L ', '?'], 3000); if (/zamek=0/.test(r || '')) { zamPinUloz(''); $('zamMsg').textContent = 'Zámek zrušen.'; } else $('zamMsg').textContent = 'Nepovedlo se: ' + (r || 'bez odpovědi'); } catch (x) { $('zamMsg').textContent = 'Chyba: ' + x.message; } };
+/* ---------- zámek spouště (firmware 25+): PIN se pamatuje u spouště v Moje spouště ---------- */
+async function odemknout() {
+  let r; try { r = await ask('zamek', ['L ', '?'], 3000); } catch (e) { return; }
+  if (!r || !r.startsWith('L ') || !/zamek=1/.test(r) || /odemceno=1/.test(r)) return;   // starý firmware nebo nezamčená
+  const id = spNorm(dev ? dev.name : ''), l = spSeznam(), z = l.find(s => spShoda(s, id));
+  let pin = z && z.pin;
+  for (let pokus = 0; pokus < 3; pokus++) {
+    if (!pin) pin = prompt(`Spoušť ${id || ''} je zamčená. Zadejte její PIN:`);
+    if (!pin) throw new Error('Spoušť je zamčená – bez PINu nejde stahovat ani nastavovat');
+    const o = await ask('odemkni ' + pin.trim(), ['L '], 3000);
+    if (/odemceno=1/.test(o)) { if (z) { z.pin = pin.trim(); spUloz(l); } else { spPridej(id, ''); const l2 = spSeznam(), z2 = l2.find(s => spShoda(s, id)); if (z2) { z2.pin = pin.trim(); spUloz(l2); } } return; }
+    pin = null; }
+  throw new Error('Špatný PIN spouště');
+}
 /* ---------- kabel USB (Web Serial – jen Chrome/Edge na počítači) ---------- */
 let port = null, pw = null, pr = null, kabelOdpojeno = false;
 const kabel = () => !!(port && pw);
@@ -988,7 +1017,7 @@ function collect(cmd, endP, idleMs = 5000) {   // pošle příkaz a sbírá řá
 }
 const ask = (cmd, startsWith, ms) => collect(cmd, l => startsWith.some(s => l.startsWith(s)), ms).then(a => a[a.length - 1]);
 
-const VERZE = '2026.11.30-2';
+const VERZE = '2026.11.30-3';
 window.addEventListener('error', e => { try { log('! chyba programu (verze ' + VERZE + '): ' + (e.message || '?')); } catch (_) {} });
 // nejčastější příčina: telefon si pamatuje staré spárování, které spoušť už nezná („Peer removed pairing information“)
 const ZAPOMENOUT = 'Nejčastěji je to staré spárování: v iPhonu Nastavení → Bluetooth → Skeet Trigger → ⓘ → <u>Zapomenout toto zařízení</u> (na Macu Nastavení systému → Bluetooth → ⓘ → Zapomenout). Pak vypněte a zapněte Bluetooth, úplně zavřete Bluefy a dejte znovu Připojit; párování potvrďte. Ve Questu spoušť případně spárujte znovu.';
@@ -1014,6 +1043,7 @@ async function gattNahoru() {
   if (!tx.__posluch) { tx.__posluch = true; tx.addEventListener('characteristicvaluechanged', e => { inBuf += dec.decode(e.target.value, { stream: true });
     let i; while ((i = inBuf.indexOf('\n')) >= 0) { const l = inBuf.slice(0, i).replace(/\r$/, ''); inBuf = inBuf.slice(i + 1); if (l) onLine(l); } }); }
   inBuf = ''; wq = Promise.resolve();
+  await odemknout();
   await ask('cas ' + Math.floor(Date.now() / 1000), ['S ']);
   await ask('info', ['X ']);
 }
