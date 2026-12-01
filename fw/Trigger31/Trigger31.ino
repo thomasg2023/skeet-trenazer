@@ -4,6 +4,7 @@
   v časovém okně SOUBEH_MS. Do Questu se pošle stisk klávesy "F"
   jako Bluetooth klávesnice "Skeet Trigger".
 
+  VERZE 31: tlačítko trvale na GND (zkrat, přimáčknuté) se ignoruje – dřív spoušť každých 5 s měnila režim a restartovala.
   VERZE 31: VYPÍNAČ SE ZAPOJENÍ POZNÁ SÁM – funguje staré (ZAPNUTO = 3V3, VYPNUTO = GND) i nové (ZAPNUTO = GND, VYPNUTO = volný).
             D3 se přečte s pull-upem i pull-downem: volný → nové zapojení a vypnuto; tvrdě HIGH → staré zapojení a zapnuto;
             tvrdě LOW → podle zapamatovaného typu (staré = vypnuto, nové / zatím neznámé = zapnuto). Typ se uloží do /vypinac.txt.
@@ -702,6 +703,12 @@ void tlKlik(uint8_t n, uint32_t now){
   }
   outObe("T tlacitko " + String(n) + "x -> " + (cfg2.bezi ? "zaznam bezi" : "zaznam stoji")); outObe(stavText()); }
 void tlacitkoKrok(uint32_t now){ bool dole = digitalRead(TLAC) == LOW;
+  // v31: ochrana proti „trvale stisknutému“ tlačítku (zkrat D2 na GND, přimáčknuté víčkem): po startu se tlačítko bere
+  //      až poté, co bylo aspoň jednou puštěné, a stisk delší než 8 s se ignoruje do puštění – jinak by spoušť dokola měnila režim
+  static bool tlVidelPustene = false, tlZaseknute = false;
+  if (!dole) { tlVidelPustene = true; if (tlZaseknute) { tlZaseknute = false; outObe("E TLACITKO uvolneno"); } }
+  if (dole && tlDole && now - tlDole > 8000 && !tlZaseknute) { tlZaseknute = true; outObe("E TLACITKO_ZASEKLE D2 je trvale na GND"); }
+  if (!tlVidelPustene || tlZaseknute) { tlPred = dole; if (dole && !tlDole) tlDole = now; return; }
   if (dole) tichoDo = now + 600;                                  // stisk tlačítka není výstřel
   if (dole && !tlPred) { tlDole = now; tlDlouhe = false; tlVyp = false; }
   if (dole && !tlDlouhe && tlDole && now - tlDole > 2000) { tlDlouhe = true; barvaDo = now + 3000; batMer();
