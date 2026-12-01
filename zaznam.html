@@ -148,9 +148,9 @@ fieldset:disabled{opacity:.5}
 <body>
 
 <div class="wrap">
-  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.01-1</small></h1>
+  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.01-2</small></h1>
     <div style="display:flex;gap:8px;align-items:center"><select id="langSel" aria-label="Jazyk / Language"><option value="cs">CZ</option><option value="en">GB</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
-    <a href="index.html" target="_blank" rel="noopener" title="Otevře se v nové kartě – spoušť zůstane připojená tady" class="btn" id="simLink" style="text-decoration:none;padding:6px 10px">🎯 Simulátor</a><div class="tabs" role="group" aria-label="Záložky"><button id="tZ" aria-pressed="true">Záznamy</button><button id="tN" aria-pressed="false">Nastavení</button></div></div></div>
+    <a href="index.html" target="_blank" rel="noopener" title="Otevře se v nové kartě – spoušť zůstane připojená tady" class="btn" id="simLink" style="text-decoration:none;padding:6px 10px">🎯 Simulátor</a><div class="tabs" role="group" aria-label="Záložky"><button id="tZ" aria-pressed="true">Záznamy</button><button id="tN" aria-pressed="false">Nastavení</button><button id="tS" aria-pressed="false">Servis</button></div></div></div>
   <div class="conn"><span class="dot" id="dot"></span><div class="txt" id="connTxt"><b>Spoušť nepřipojena</b></div>
     <button class="btn" id="blinkBtn" hidden>Bliknout</button><button class="btn" id="kabBtn" hidden title="Chrome / Edge na Macu nebo PC">Kabel USB</button><button class="btn pri" id="connBtn">Připojit spoušť</button></div>
 
@@ -197,7 +197,7 @@ fieldset:disabled{opacity:.5}
       </div>
       <div class="card fs">
         <h2>VR spoušť</h2>
-        <p class="explain">Stejné hodnoty jako na stránce <a href="nastaveni.html" target="_blank">Nastavení spouště kabelem (USB)</a>. Měnit jen při ladění spouště.</p>
+        <p class="explain">Stejné hodnoty jako na stránce <a href="servis.html" target="_blank">Servis (kabel USB)</a>. Měnit jen při ladění spouště.</p>
         <div class="row"><label for="prah_g">Ráz (g)</label><div class="inl"><input type="range" id="prah_g" min="0.5" max="30" step="0.1"><output id="o_prah_g"></output></div></div>
         <div class="row"><label for="prah_mic">Cvaknutí (0–32767)</label><div class="inl"><input type="range" id="prah_mic" min="100" max="32767" step="100"><output id="o_prah_mic"></output></div></div>
         <div class="row"><label for="rezim">Co musí nastat</label><select id="rezim"><option value="0">Jen ráz</option><option value="1">Jen cvaknutí</option><option value="2">Ráz i cvaknutí</option><option value="3">Rychlý: první z nich hned (v19)</option></select></div>
@@ -275,11 +275,25 @@ fieldset:disabled{opacity:.5}
         <button class="btn danger" id="clearApp">Smazat všechny záznamy v aplikaci</button>
       </div>
       <div class="card fs">
-        <p class="explain">Verze aplikace: <b>2026.12.01-1</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
+        <p class="explain">Verze aplikace: <b>2026.12.01-2</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
         <h2>Komunikace</h2>
         <div class="log" id="log"></div>
       </div>
     </div>
+  </section>
+  <section id="pS" hidden>
+    <div class="form"><div class="card fs">
+      <h2>Servis spouště</h2>
+      <p class="explain">Příkazy jdou přes právě připojenou spoušť (Bluetooth i kabel) – není potřeba se odpojovat. Graf a kalibrace prahů je na samostatné stránce <a href="servis.html" target="_blank">Servis (kabel USB)</a> – tam se ale spoušť připojuje znovu, tady ji nejdřív odpojte.</p>
+      <div class="inl" style="flex-wrap:wrap;gap:6px">
+        <button class="btn sCmd" data-c="stav">Stav</button><button class="btn sCmd" data-c="info">Info</button><button class="btn sCmd" data-c="piny">Piny (tlačítko, vypínač)</button>
+        <button class="btn sCmd" data-c="baterka">Baterka</button><button class="btn sCmd" data-c="piezo_test">Test pieza 1–8 kHz</button><button class="btn sCmd" data-c="piezo_test plynule">Přeběh 1→8 kHz</button>
+        <button class="btn sCmd" data-c="rekni 0">Ukázka hlasu</button><button class="btn sCmd" data-c="pamet_znovu">Znovu nastartovat paměť</button>
+      </div>
+      <form id="sForm" class="inl" style="margin-top:10px"><input id="sIn" placeholder="příkaz, např. stav" autocomplete="off" style="flex:1;min-width:0"><button class="btn" type="submit">Odeslat</button></form>
+      <div class="log" id="sLog" style="margin-top:10px;max-height:340px"></div>
+      <p class="hint">Smazání párů Bluetooth (při potížích s párováním): příkaz <code>smazat_pary</code> – spoušť se restartuje.</p>
+    </div></div>
   </section>
 </div>
 
@@ -1017,7 +1031,7 @@ function collect(cmd, endP, idleMs = 5000) {   // pošle příkaz a sbírá řá
 }
 const ask = (cmd, startsWith, ms) => collect(cmd, l => startsWith.some(s => l.startsWith(s)), ms).then(a => a[a.length - 1]);
 
-const VERZE = '2026.12.01-1';
+const VERZE = '2026.12.01-2';
 window.addEventListener('error', e => { try { log('! chyba programu (verze ' + VERZE + '): ' + (e.message || '?')); } catch (_) {} });
 // nejčastější příčina: telefon si pamatuje staré spárování, které spoušť už nezná („Peer removed pairing information“)
 const ZAPOMENOUT = 'Nejčastěji je to staré spárování: v iPhonu Nastavení → Bluetooth → Skeet Trigger → ⓘ → <u>Zapomenout toto zařízení</u> (na Macu Nastavení systému → Bluetooth → ⓘ → Zapomenout). Pak vypněte a zapněte Bluetooth, úplně zavřete Bluefy a dejte znovu Připojit; párování potvrďte. Ve Questu spoušť případně spárujte znovu.';
@@ -1357,8 +1371,13 @@ $('demoBtn').onclick = async () => {
 $('clearApp').onclick = async e => { const b = e.currentTarget;
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Opravdu smazat vše v aplikaci?'; return; }
   for (const o of await DB.all()) await DB.del(o.key); delete b.dataset.sure; b.textContent = 'Smazat všechny záznamy v aplikaci'; render(); };
-function tab(z) { $('pZ').hidden = !z; $('pN').hidden = z; $('tZ').setAttribute('aria-pressed', z); $('tN').setAttribute('aria-pressed', !z); }
-$('tZ').onclick = () => tab(true); $('tN').onclick = () => tab(false);
+function tab(z) { const k = z === true ? 'Z' : z === false ? 'N' : z; ['Z', 'N', 'S'].forEach(x => { $('p' + x).hidden = x !== k; $('t' + x).setAttribute('aria-pressed', x === k); }); }
+$('tZ').onclick = () => tab('Z'); $('tN').onclick = () => tab('N'); $('tS').onclick = () => tab('S');
+function sLog(t) { const el = $('sLog'); el.textContent = (el.textContent + t + '\n').slice(-8000); el.scrollTop = 1e9; }
+listeners.push(l => { if (!$('pS').hidden && !l.startsWith('r ') && !l.startsWith('D ')) sLog(new Date().toLocaleTimeString() + ' ← ' + l); });
+function sPrikaz(c) { if (!connected()) { sLog('Nejdřív připojte spoušť (Připojit nahoře).'); return; } sLog(new Date().toLocaleTimeString() + ' → ' + c); send(c); }
+document.querySelectorAll('.sCmd').forEach(b => b.onclick = () => sPrikaz(b.dataset.c));
+$('sForm').addEventListener('submit', e => { e.preventDefault(); const c = $('sIn').value.trim(); if (c) { sPrikaz(c); $('sIn').value = ''; } });
 
 /* ---------- kreslení ---------- */
 function star(cx, cy, n) { let d = ''; for (let i = 0; i < 10; i++) { const r = i % 2 ? 4.5 : 11, a = -Math.PI / 2 + i * Math.PI / 5; d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); }
