@@ -761,6 +761,11 @@ bool prikaz2(const String& k, const String& v){
       out(poklepText()); return true; }
   if (k == "baterka") { batMer(); barvaDo = millis() + 3000; out(batText()); return true; }
   if (k == "pipni") { out("OK pipam"); pipni(2, 4000, 90); return true; }
+  if (k == "piny") {   // v31: diagnostika tlačítka a vypínače – čtení s pull-upem i pull-downem (volný pin = 1/0)
+    String t = "P piny"; const int pp[2] = { D2, D3 }; const char* jm[2] = { "D2_tlacitko", "D3_vypinac" };
+    for (int i = 0; i < 2; i++) { pinMode(pp[i], INPUT_PULLUP); delayMicroseconds(300); int u = digitalRead(pp[i]); pinMode(pp[i], INPUT_PULLDOWN); delayMicroseconds(300); int d = digitalRead(pp[i]); pinMode(pp[i], INPUT_PULLUP);
+      t += String(" ") + jm[i] + "=" + (u == HIGH && d == LOW ? "volny" : u == LOW ? "GND" : "3V3"); }
+    t += " vypinac_typ=" + String(vypTyp == 1 ? "stare_3V3" : vypTyp == 2 ? "nove_GND" : "nezname"); out(t); return true; }
   if (k == "pamet_znovu") { if (nahrava) ukonciZaznam(); flashOK = false; pametInit(); out(stavText()); return true; }   // v28: znovu nastartovat paměťový čip
   if (k == "piezo_test") { hlasStop();   // test frekvenční charakteristiky pieza: nahrát telefonem a porovnat hlasitost
     if (v == "plynule") { out("P prebeh 1000-8000 Hz za 8 s"); for (int f = 1000; f <= 8000; f += 50) { tone(PIEP, f); delay(57); } noTone(PIEP); }
