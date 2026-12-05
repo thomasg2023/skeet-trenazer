@@ -1,0 +1,21 @@
+v24 (5. 12. 2026): magnety zespodu zavřené (0,2 mm, vkládat shora), průchod páčky vypínače zpět + 2 ochranné zoubky od vrstvy 0, piezo bez podložky přímo na baterce + polička v těle, zuby víčka s předpětím 0,15 mm, zářezy nožiček tlačítka v nosiči jen zespodu 0,7 mm. Tisknout VŠECHNY díly znovu (tělo, víčko, nosič; držák jen pokud chceš – je o 2,5 mm širší kvůli zoubkům).
+
+v23 (5. 12. 2026): nosič nad vypínačem zaslepen – zespodu jen kapsa 1,2 mm (nahoře 0,8 mm plastu), zářez v zadní opěře nad kontakty zrušen; zářez pro nožičky tlačítka na obou stranách, o 50 % širší. Ostatní díly (tělo, víčko, držák) beze změny proti v22.
+
+Krabička v22 + magnetický držák na Picatinny lištu
+
+Tisk (PETG/PLA, 0,2 mm, bez podpor):
+  krabicka22_telo.stl          – dnem dolů
+  krabicka22_nosic.stl         – plochou stranou dolů
+  krabicka22_vicko.stl         – tak, jak je (vrchem dolů)
+  krabicka22_drzak_lista.stl   – miskou nahoru (rybina dole je bez převisů do 45°)
+
+Tělo a víčko do sebe zapadají (pero na těle, drážka ve víčku). Otvor pro páčku vypínače je zaslepený.
+Dno: 2 podélné žlábky 3 × 1,0 mm – vlepit gumový pásek 3 mm široký, 1,0–1,2 mm silný.
+
+Držák na lištu:
+  - 8 magnetů 5×5×5 do kapes v misce, zarovnat s dnem misky. Polarita: magnety nejdřív přiložit
+    na magnety krabičky (přitáhnou se správnou stranou), pak kápnout lepidlo a misku přitlačit.
+  - nasunout z konce Picatinny lišty, posunout tak, aby otvory pro šrouby lícovaly s drážkami lišty
+  - 2× šroub M4×25 (hlava ze strany zapuštěné kapsy) + 2× matice M4 do šestihranu na druhé straně, dotáhnout
+  - krabička zapadne do misky (okraj 2 mm proti posunu) a drží magnety; zářezy v okraji na uchopení prsty
