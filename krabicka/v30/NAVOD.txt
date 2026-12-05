@@ -1,0 +1,19 @@
+SKEET TRIGGER – KRABIČKA v30 (bez nosiče)
+Díly: krabicka30_telo.stl, krabicka30_vicko.stl, (krabicka30_drzak_lista.stl – jen pro Picatinny lištu)
+Tisk: PETG/PLA 0,2 mm, tělo dnem dolů, víčko vrchem dolů (jak je v STL), bez podpor.
+
+Materiál: 6× magnet 5×5×5 N52, pěnová oboustranná páska 1 mm, 4× šroub M2×8 (samořezný), slabé silikonové lanko AWG 30.
+
+Sestavení:
+1. Magnety vtlač shora do 6 kapes (3 vpředu, 3 vzadu) – ZKONTROLUJ POLARITU proti držáku/oceli, kápni vteřinové lepidlo.
+2. Baterku polož do šachty na dno.
+3. Vypínač zasuň shora do kapsy v pravém boku, páčka do otvoru mezi zoubky.
+4. Na baterku pod místo, kde bude zadní část XIAO, nalep pěnovou pásku 1 mm.
+5. Všechno připájej VENKU na stole – dráty na plošky XIAO shora, zkrácené na délku s malou rezervou.
+6. XIAO polož: přední část leží na žebrech mezi předními magnety, USB-C do výřezu v čele, zadní část na pásce.
+7. Dráty veď po stranách desky (kanály ~4 mm) a za deskou; nad deskou je 5 mm místa.
+8. Piezo zasuň do límce ve víčku (drží třením), tlačítko do kolébky ve víčku hmatníkem do otvoru.
+9. Nasaď víčko (pero/drážka), sešroubuj 4× M2 zespodu.
+
+v30 proti v24: nosič zrušen, 6 magnetů místo 8, o 6,2 mm kratší, o 2,8 mm nižší (56 × 33 × 13,9 mm),
+rovný strop 5 mm nad deskou na dráty; baterka, vypínač se zoubky, žlábky na gumu a tlačítko beze změny.
