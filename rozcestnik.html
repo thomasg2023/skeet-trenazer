@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Střelecký trenažér VR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<script>
+// staré odkazy na index.html#skeet / #trap / #parkur / #pistole / #puska → správná stránka
+(function(){ var h=(location.hash||'').slice(1).toLowerCase(); if(!h) return;
+  if(/^(skeet|trap|parkur|trap-[a-z]+)$/.test(h)) location.replace('brokovnice.html#'+h);
+  else location.replace('kulove.html#'+h); })();
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#eef0ec; --surface:#ffffff; --fg:#1a211d; --muted:#5d6a62; --line:#d4dbd5;
+  --acc:#c4452b; --acc2:#1f4a37; --chip:#e3e8e2;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101512; --surface:#17201b; --fg:#e5ebe7; --muted:#98a69d; --line:#2b3a32;
+  --acc:#ef6a4a; --acc2:#7fc39c; --chip:#22302a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101512; --surface:#17201b; --fg:#e5ebe7; --muted:#98a69d; --line:#2b3a32;
+  --acc:#ef6a4a; --acc2:#7fc39c; --chip:#22302a; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(36px,7vw,58px)/1 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--acc)}
+.lede{color:var(--muted);max-width:62ch;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:32px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.kicker{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+h2{font:700 32px/1 var(--display);margin:0}
+.card p{margin:0;color:var(--muted)}
+.big{display:block;text-align:center;background:var(--acc);color:#fff;text-decoration:none;font:700 22px var(--display);letter-spacing:.04em;padding:14px;border-radius:10px}
+.links{display:flex;flex-direction:column;gap:8px}
+.link{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.link a{color:var(--fg);font-weight:600;text-decoration:none;flex:1;min-width:0}
+.link a small{display:block;font:500 12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.copy{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:8px;font:600 13px var(--body);padding:6px 10px;cursor:pointer}
+.copy:active{transform:translateY(1px)}
+h3{font:700 26px var(--display);margin:40px 0 0}
+.gear{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:14px}
+.gear .card{gap:8px}
+.tag{align-self:flex-start;display:inline-block;font:600 12px var(--mono);padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.gear a{color:var(--acc)}
+footer{margin-top:40px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Střelecký <span>trenažér</span> VR</h1>
+  <p class="lede"><a href="index.html" style="color:var(--acc);font-weight:600">← Zpět do průvodce</a><br>Trénink střelby v brýlích Meta Quest. Otevřete odkaz přímo v prohlížeči v Questu a vstupte do VR. Každá disciplína má vlastní odkaz, který můžete poslat dál.</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="kicker">Brokovnice</div>
+      <h2>Skeet · Trap · Parkur · Compak · Lov</h2>
+      <p>Olympijský skeet podle ISSF, trap (olympijský, automatický, americký, DTL, univerzální) lovecký parkur v lese, compak sporting a lov – bažantí naháňka, tah holubů a pro zábavu létající příšery. Rozbor každé rány: kde byl střed hraničky vůči terči.</p>
+      <a class="big" href="brokovnice.html">OTEVŘÍT BROKOVNICE</a>
+      <div class="links" data-sekce="brokovnice">
+        <div class="link"><a href="brokovnice.html#skeet">Skeet<small>brokovnice.html#skeet</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#trap-olympijsky">Olympijský trap<small>brokovnice.html#trap-olympijsky</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#trap-americky">Americký trap<small>brokovnice.html#trap-americky</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#parkur">Parkur v lese<small>brokovnice.html#parkur</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#compak">Compak sporting<small>brokovnice.html#compak</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#bazanti">Lov – bažantí naháňka<small>brokovnice.html#bazanti</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#holubi">Lov – tah holubů<small>brokovnice.html#holubi</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="brokovnice.html#prisery">Létající příšery (zábava)<small>brokovnice.html#prisery</small></a><button class="copy" type="button">Kopírovat</button></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="kicker">Kulové zbraně</div>
+      <h2>Pistole · Puška</h2>
+      <p>Mířená střelba na kruhové terče, IPSC, drily a boj ve městě (CQB) s pistolí; puška na 50 a 100 m, biatlon a PRS. Terče z kartonu nebo živé postavy.</p>
+      <a class="big" href="kulove.html">OTEVŘÍT PISTOLI A PUŠKU</a>
+      <div class="links">
+        <div class="link"><a href="kulove.html#pistole">Pistole<small>kulove.html#pistole</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="kulove.html#puska">Puška<small>kulove.html#puska</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="kulove.html#bill">Pistole · Bill drill<small>kulove.html#bill</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <div class="link"><a href="kulove.html#biatlon">Puška · biatlon<small>kulove.html#biatlon</small></a><button class="copy" type="button">Kopírovat</button></div>
+      </div>
+    </section>
+  </div>
+
+  <h3>Vybavení – pro obě části</h3>
+  <div class="gear">
+    <div class="card"><span class="tag">spoušť</span><b>Bluetooth spoušť</b><p>Funguje v brokovnicích i v pistoli a pušce. Zpoždění si každá hra změří sama (menu → ZMĚŘIT / SPOUŠŤ) a ránu vyhodnotí v okamžiku stisku.</p><p><a href="servis.html">Servis spouště</a> · <a href="zaznam.html">Záznam ze střelnice</a></p></div>
+    <div class="card"><span class="tag">držák</span><b>Držák ovladače – brokovnice</b><p>Na kozlici se nejdřív na horní lištu připevní Picatinny lišta, na ni se nasune základna. Pravý ovladač je nad horní lištou, nakloněný dopředu. Dva ozubené klouby (otáčení i náklon) na kolečko, bez nářadí.</p><p><a href="drzak/drzak_brokovnice_v12b.zip">Stáhnout STL (zip)</a> · <a href="drzak/brokovnice-v12b/NAVOD.txt">Návod a šrouby</a></p></div>
+    <div class="card"><span class="tag">připravuje se</span><b>Držák – pistole a puška</b><p>Úchyt ovladače na pistolový rám a na puškový rail tak, aby šla použít stejná spoušť.</p></div>
+  </div>
+  <footer>Odkazy fungují i se značkou za # – otevřou rovnou danou disciplínu.</footer>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+  const a=b.parentElement.querySelector('a'), url=new URL(a.getAttribute('href'),location.href).href;
+  const hotovo=()=>{ b.textContent='Zkopírováno'; setTimeout(()=>b.textContent='Kopírovat',1500); };
+  try{ navigator.clipboard.writeText(url).then(hotovo,()=>vyber(a)); }catch(e){ vyber(a); }
+}));
+function vyber(a){ const r=document.createRange(); r.selectNodeContents(a.querySelector('small')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+</script>
+</body>
+</html>

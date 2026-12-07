@@ -1031,7 +1031,7 @@ function collect(cmd, endP, idleMs = 5000) {   // pošle příkaz a sbírá řá
 }
 const ask = (cmd, startsWith, ms) => collect(cmd, l => startsWith.some(s => l.startsWith(s)), ms).then(a => a[a.length - 1]);
 
-const VERZE = '2026.12.01-2';
+const VERZE = '2026.12.07-1';
 window.addEventListener('error', e => { try { log('! chyba programu (verze ' + VERZE + '): ' + (e.message || '?')); } catch (_) {} });
 // nejčastější příčina: telefon si pamatuje staré spárování, které spoušť už nezná („Peer removed pairing information“)
 const ZAPOMENOUT = 'Nejčastěji je to staré spárování: v iPhonu Nastavení → Bluetooth → Skeet Trigger → ⓘ → <u>Zapomenout toto zařízení</u> (na Macu Nastavení systému → Bluetooth → ⓘ → Zapomenout). Pak vypněte a zapněte Bluetooth, úplně zavřete Bluefy a dejte znovu Připojit; párování potvrďte. Ve Questu spoušť případně spárujte znovu.';
@@ -1206,15 +1206,19 @@ async function obnovKabel(stary) {
 /* ---------- START / STOP ---------- */
 function showRun() {
   const on = connected() && !!stav, bezi = on && stav.bezi === '1';
-  const b = $('runBtn'); b.disabled = !on || runBusy; b.textContent = bezi ? 'STOP' : 'START'; b.classList.toggle('stop', bezi);
+  setTimeout(pruvodceProgKontrola, 0); const b = $('runBtn'); b.disabled = !on || runBusy; b.textContent = bezi ? 'STOP' : 'START'; b.classList.toggle('stop', bezi);
   document.querySelectorAll('#progSeg button').forEach(x => { x.setAttribute('aria-pressed', on && x.dataset.p === stav.program); x.disabled = !on || bezi; });
   $('runInfo').innerHTML = !connected() ? 'Připojte spoušť' : !stav ? 'Načítám stav…'
     : bezi ? `<span class="rec-dot"></span><b>Nahrává</b> · ${(AN.PROGS[+stav.program] || {}).n} · položka ${stav.polozka} · ${stav.krok} ${+stav.krok === 1 ? 'záznam' : +stav.krok >= 2 && +stav.krok <= 4 ? 'záznamy' : 'záznamů'}`
     : 'Zastaveno. Zvolte program a dejte START – začne nová položka.';
 }
 let runBusy = false;
-$('progSeg').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
-  await ask('program ' + b.dataset.p, ['X ']); await ask('ulozit', ['OK', 'CHYBA']); await ask('stav', ['S ']); };
+async function zvolProgram(p) { await ask('program ' + p, ['X ']); await ask('ulozit', ['OK', 'CHYBA']); await ask('stav', ['S ']); }
+$('progSeg').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; await zvolProgram(b.dataset.p); };
+// průvodce (index.html) → zaznam.html#program=N : program se nastaví ve spoušti hned po připojení
+let pruvodceProg = null;
+function pruvodceProgKontrola() { if (pruvodceProg == null || !connected() || !stav || stav.bezi === '1' || runBusy) return;
+  const p = pruvodceProg; pruvodceProg = null; if (String(stav.program) !== String(p)) zvolProgram(p).then(() => zMsg('Program z průvodce nastaven: ' + ((AN.PROGS[p] || {}).n || p) + '. Dejte START.')).catch(() => {}); }
 $('runBtn').onclick = async () => { if (runBusy) return; runBusy = true; showRun();
   try {
     if (stav.bezi === '1') { await ask('stop', ['S '], 8000); zMsg('Zastaveno, stahuji záznamy…'); runBusy = false; showRun(); await sync(); }
@@ -1596,7 +1600,16 @@ $('importFile').onchange = async e => { const f = e.target.files[0]; if (!f) ret
 
 $('langSel').onchange = e => setLang(e.target.value);
 setLang(LANG); startTr();
-DB.open().then(() => { demoSync(); render(); });
+// VR rány z brokovnice.html (stejný web → stejné úložiště prohlížeče) se načtou samy, každá jen jednou
+async function nactiVR() { let o = null, hot = []; try { o = JSON.parse(localStorage.getItem('skeet-vrrec') || 'null'); hot = JSON.parse(localStorage.getItem('zaznam-vr-nacteno') || '[]'); } catch (e) {}
+  if (!o || !o.recs || !o.recs.length) return 0; const H = new Set(hot); let n = 0;
+  for (const r of o.recs) { if (H.has(r.key)) continue; try { if (!(await DB.has(r.key))) { await DB.put({ ...r, bytes: b64d(r.bytes), hits: r.hits || [] }); n++; } H.add(r.key); } catch (e) {} }
+  try { localStorage.setItem('zaznam-vr-nacteno', JSON.stringify([...H].slice(-2000))); } catch (e) {} return n; }
+function pruvodceHash() { const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  if (h === 'zaznamy' || h === 'vyhodnoceni') tab('Z'); else if (h === 'nastaveni') tab('N'); else if (h === 'servis') tab('S');
+  const m = h.match(/^program=(\d)$/); if (m) { pruvodceProg = +m[1]; tab('Z'); zMsg('Průvodce: ' + ((AN.PROGS[pruvodceProg] || {}).n || '') + ' – připojte spoušť, program se nastaví sám, pak START.'); showRun(); } }
+pruvodceHash(); addEventListener('hashchange', pruvodceHash);
+DB.open().then(async () => { const n = await nactiVR(); demoSync(); render(); if (n) zMsg('Načteno ' + n + ' ran z VR (brokovnice).'); });
 showConn();
 if (!navigator.bluetooth) $('connTxt').innerHTML = '<b>Spoušť nepřipojena</b><br>Tento prohlížeč neumí Bluetooth: v iPhonu otevřete stránku v aplikaci Bluefy, na Macu v Chrome.';
 })();

@@ -3,106 +3,308 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Střelecký trenažér VR</title>
+<title>Střelecký trenažér</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <script>
-// staré odkazy na index.html#skeet / #trap / #parkur / #pistole / #puska → správná stránka
-(function(){ var h=(location.hash||'').slice(1).toLowerCase(); if(!h) return;
-  if(/^(skeet|trap|parkur|trap-[a-z]+)$/.test(h)) location.replace('brokovnice.html#'+h);
+// staré odkazy index.html#skeet / #trap / #pistole … → rovnou na disciplínu
+(function(){ var h=(location.hash||'').slice(1).toLowerCase(); if(!h||/^(trenink|vyhodnoceni|nastaveni)$/.test(h)) return;
+  if(/^(skeet|trap|parkur|compak|bazanti|holubi|prisery|trap-[a-z]+)$/.test(h)) location.replace('brokovnice.html#'+h);
   else location.replace('kulove.html#'+h); })();
 </script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{
   --bg:#eef0ec; --surface:#ffffff; --fg:#1a211d; --muted:#5d6a62; --line:#d4dbd5;
-  --acc:#c4452b; --acc2:#1f4a37; --chip:#e3e8e2;
+  --acc:#c4452b; --acc-fg:#ffffff; --acc2:#1f4a37; --chip:#e3e8e2; --sel:#fbe9e4;
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#101512; --surface:#17201b; --fg:#e5ebe7; --muted:#98a69d; --line:#2b3a32;
-  --acc:#ef6a4a; --acc2:#7fc39c; --chip:#22302a; color-scheme:dark}}
+  --acc:#ef6a4a; --acc-fg:#160c09; --acc2:#7fc39c; --chip:#22302a; --sel:#3a221b; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#101512; --surface:#17201b; --fg:#e5ebe7; --muted:#98a69d; --line:#2b3a32;
-  --acc:#ef6a4a; --acc2:#7fc39c; --chip:#22302a; color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
-.wrap{max-width:980px;margin:0 auto;padding-block:40px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font:700 clamp(36px,7vw,58px)/1 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+  --acc:#ef6a4a; --acc-fg:#160c09; --acc2:#7fc39c; --chip:#22302a; --sel:#3a221b; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(30px,7vw,44px)/1 var(--display);margin:0;letter-spacing:.01em}
 h1 span{color:var(--acc)}
-.lede{color:var(--muted);max-width:62ch;margin:12px 0 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:32px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
-.kicker{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
-h2{font:700 32px/1 var(--display);margin:0}
+.ver{font:500 12px var(--mono);color:var(--muted)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--surface);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabs button{flex:1;border:0;background:none;color:var(--muted);font:700 17px var(--display);letter-spacing:.03em;padding:14px 2px;cursor:pointer;border-top:3px solid transparent}
+nav.tabs button[aria-pressed="true"]{color:var(--acc);border-top-color:var(--acc)}
+.step{margin-top:22px}
+.q{display:flex;align-items:center;gap:10px;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.q b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc2);color:var(--bg);font-size:12px;letter-spacing:0}
+.choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice button,.disc button{background:var(--surface);color:var(--fg);border:2px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.choice button .t{display:block;font:700 24px/1.05 var(--display)}
+.choice button .s{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.choice button[aria-pressed="true"],.disc button[aria-pressed="true"]{border-color:var(--acc);background:var(--sel)}
+.choice button:disabled{opacity:.45;cursor:not-allowed}
+.grp{font:700 20px var(--display);margin:16px 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.grp small{font:500 12px var(--body);color:var(--muted)}
+.disc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.disc button{padding:10px 12px;font-weight:600}
+.disc button small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.go{position:sticky;bottom:64px;margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.go .sum{font:700 22px/1.1 var(--display)}
+.go ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
+.start{display:block;text-align:center;background:var(--acc);color:var(--acc-fg);text-decoration:none;font:700 26px var(--display);letter-spacing:.06em;padding:12px;border-radius:10px;border:0;cursor:pointer}
+.start[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:16px;min-width:0}
+.card h2{font:700 26px/1 var(--display);margin:0}
 .card p{margin:0;color:var(--muted)}
-.big{display:block;text-align:center;background:var(--acc);color:#fff;text-decoration:none;font:700 22px var(--display);letter-spacing:.04em;padding:14px;border-radius:10px}
-.links{display:flex;flex-direction:column;gap:8px}
-.link{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
-.link a{color:var(--fg);font-weight:600;text-decoration:none;flex:1;min-width:0}
-.link a small{display:block;font:500 12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
-.copy{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:8px;font:600 13px var(--body);padding:6px 10px;cursor:pointer}
-.copy:active{transform:translateY(1px)}
-h3{font:700 26px var(--display);margin:40px 0 0}
-.gear{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:14px}
-.gear .card{gap:8px}
-.tag{align-self:flex-start;display:inline-block;font:600 12px var(--mono);padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted)}
-.gear a{color:var(--acc)}
-footer{margin-top:40px;color:var(--muted);font-size:13px}
+.kick{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.btn{display:inline-block;align-self:flex-start;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font:600 14px var(--body);text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.n{font-family:var(--mono);white-space:nowrap}
+.tw{overflow-x:auto}
+dl.ev{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+dl.ev dt{font-weight:600}
+dl.ev dd{margin:0;color:var(--muted)}
+.links a{display:block;padding:10px 0;border-bottom:1px solid var(--line);color:var(--fg);text-decoration:none;font-weight:600}
+.links a small{display:block;font-weight:400;color:var(--muted)}
+.links a:last-child{border-bottom:0}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Střelecký <span>trenažér</span> VR</h1>
-  <p class="lede">Trénink střelby v brýlích Meta Quest. Otevřete odkaz přímo v prohlížeči v Questu a vstupte do VR. Každá disciplína má vlastní odkaz, který můžete poslat dál.</p>
+  <header><h1>Střelecký <span>trenažér</span></h1><span class="ver" id="ver"></span></header>
 
-  <div class="grid">
-    <section class="card">
-      <div class="kicker">Brokovnice</div>
-      <h2>Skeet · Trap · Parkur · Compak · Lov</h2>
-      <p>Olympijský skeet podle ISSF, trap (olympijský, automatický, americký, DTL, univerzální) lovecký parkur v lese, compak sporting a lov – bažantí naháňka, tah holubů a pro zábavu létající příšery. Rozbor každé rány: kde byl střed hraničky vůči terči.</p>
-      <a class="big" href="brokovnice.html">OTEVŘÍT BROKOVNICE</a>
-      <div class="links" data-sekce="brokovnice">
-        <div class="link"><a href="brokovnice.html#skeet">Skeet<small>brokovnice.html#skeet</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#trap-olympijsky">Olympijský trap<small>brokovnice.html#trap-olympijsky</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#trap-americky">Americký trap<small>brokovnice.html#trap-americky</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#parkur">Parkur v lese<small>brokovnice.html#parkur</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#compak">Compak sporting<small>brokovnice.html#compak</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#bazanti">Lov – bažantí naháňka<small>brokovnice.html#bazanti</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#holubi">Lov – tah holubů<small>brokovnice.html#holubi</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="brokovnice.html#prisery">Létající příšery (zábava)<small>brokovnice.html#prisery</small></a><button class="copy" type="button">Kopírovat</button></div>
-      </div>
-    </section>
-    <section class="card">
-      <div class="kicker">Kulové zbraně</div>
-      <h2>Pistole · Puška</h2>
-      <p>Mířená střelba na kruhové terče, IPSC, drily a boj ve městě (CQB) s pistolí; puška na 50 a 100 m, biatlon a PRS. Terče z kartonu nebo živé postavy.</p>
-      <a class="big" href="kulove.html">OTEVŘÍT PISTOLI A PUŠKU</a>
+  <!-- ================= TRÉNINK ================= -->
+  <section id="pTrenink">
+    <div class="step"><p class="q"><b>1</b>Kde jsi</p>
+      <div class="choice" id="cKde">
+        <button type="button" data-v="doma"><span class="t">🏠 Doma</span><span class="s">VR brýle Meta Quest</span></button>
+        <button type="button" data-v="strelnice"><span class="t">🎯 Na střelnici</span><span class="s">ostrá střelba, bez brýlí – telefon + spoušť</span></button>
+      </div></div>
+
+    <div class="step" id="sVstup"><p class="q"><b>2</b>Čím střílíš</p>
+      <div class="choice" id="cVstup">
+        <button type="button" data-v="spoust"><span class="t">Spoušť XIAO</span><span class="s">Bluetooth spoušť na zbrani</span></button>
+        <button type="button" data-v="ovladac"><span class="t">Ovladač Questu</span><span class="s">spoušť ovladače v držáku</span></button>
+      </div></div>
+
+    <div class="step"><p class="q"><b id="nZbran">3</b>Zbraň</p>
+      <div class="choice" id="cZbran">
+        <button type="button" data-v="brok"><span class="t">Brokovnice</span><span class="s">hodnotí se pohyb – švih, předstih, reakce</span></button>
+        <button type="button" data-v="kul"><span class="t">Kulová</span><span class="s">pistole a puška – hodnotí se okamžik výstřelu</span></button>
+      </div></div>
+
+    <div class="step"><p class="q"><b id="nDisc">4</b>Disciplína</p>
+      <div id="discList"></div></div>
+
+    <div class="go" id="go">
+      <div class="sum" id="goSum">Vyber disciplínu</div>
+      <ul id="goTips"></ul>
+      <a class="start" id="goBtn" href="#" aria-disabled="true">START</a>
+    </div>
+  </section>
+
+  <!-- ================= VYHODNOCENÍ ================= -->
+  <section id="pVyhod" hidden>
+    <div class="card">
+      <span class="kick">Brokovnice · VR i střelnice</span>
+      <h2>Rozbor pohybu zbraně</h2>
+      <p>Každá rána se zaznamená jako pohyb zbraně a aplikace ji rozebere. Rány z VR se do rozboru načtou samy, ze střelnice se stáhnou ze spouště.</p>
+      <dl class="ev">
+        <dt>Skeet</dt><dd>terč letí napříč: plynulost švihu, jestli švih po ráně nezastavíš (dotažení), čas do rány, rozbor po stanovištích a věžích</dd>
+        <dt>Trap</dt><dd>terč odlétá a stoupá: reakce od HOP do prvního pohybu hlavně, čas do 1. rány, směr terče, první vs. druhá rána</dd>
+        <dt>Compak, parkur, lov</dt><dd>smíšené terče: švih, dotažení a čas podle typu terče</dd>
+      </dl>
+      <p id="vrStat"></p>
+      <div class="row"><a class="btn pri" href="zaznam.html#zaznamy">Otevřít rozbor</a></div>
+    </div>
+    <div class="card">
+      <span class="kick">Kulová · VR</span>
+      <h2>Deník pistole a pušky</h2>
+      <p>Hodnotí se okamžik výstřelu: kam šly rány a jak jsou rozptýlené (stabilita), skupina dole nebo do strany (cuknutí při stisku), čas a zásahy. Podrobný rozbor každé rány je přímo ve střelnici po položce.</p>
+      <div class="tw"><table id="denik"><thead><tr><th>Kdy</th><th>Cvičení</th><th>Výsledek</th><th>Zásahy</th><th>Čas</th></tr></thead><tbody></tbody></table></div>
+      <p id="denikPrazdny" hidden>Zatím žádný dokončený pokus. Deník se ukládá v prohlížeči, ve kterém střílíš (v Questu je tedy vidět v Questu).</p>
+      <div class="row"><a class="btn" href="kulove.html">Otevřít střelnici (deník a export)</a></div>
+    </div>
+  </section>
+
+  <!-- ================= NASTAVENÍ ================= -->
+  <section id="pNast" hidden>
+    <div class="card"><span class="kick">Spoušť XIAO</span><h2>Spoušť</h2>
       <div class="links">
-        <div class="link"><a href="kulove.html#pistole">Pistole<small>kulove.html#pistole</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="kulove.html#puska">Puška<small>kulove.html#puska</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="kulove.html#bill">Pistole · Bill drill<small>kulove.html#bill</small></a><button class="copy" type="button">Kopírovat</button></div>
-        <div class="link"><a href="kulove.html#biatlon">Puška · biatlon<small>kulove.html#biatlon</small></a><button class="copy" type="button">Kopírovat</button></div>
+        <a href="zaznam.html#nastaveni">Nastavení spouště<small>moje spouště, jméno, zámek PIN, hlas, předvolby</small></a>
+        <a href="servis.html">Servis spouště<small>stav, baterka, piny, test pieza, firmware</small></a>
+        <a href="hlasky.html">Hlášky ke namluvení<small>12 anglických hlášek pro hlas spouště</small></a>
+      </div></div>
+    <div class="card"><span class="kick">VR</span><h2>Prostředí a kalibrace</h2>
+      <p>Krajina, světlo, počasí, čok, kalibrace zbraně a zpoždění spouště se nastavují přímo ve střelnici – jsou u každé zvlášť.</p>
+      <div class="links">
+        <a href="brokovnice.html">Brokovnice – nastavení<small>krajina, světlo, čok, kalibrace průhledem, korekce</small></a>
+        <a href="kulove.html">Pistole a puška – nastavení<small>prostředí, denní doba, psychický tlak, ruka, postavy</small></a>
+      </div></div>
+    <div class="card"><span class="kick">3D tisk</span><h2>Krabička a držáky</h2>
+      <div class="links">
+        <a href="https://github.com/thomasg2023/skeet-trenazer/tree/main/krabicka">Krabička spouště (STL)<small>nejnovější verze je ve složce s nejvyšším číslem</small></a>
+        <a href="drzak/drzak_brokovnice_v12b.zip">Držák ovladače – brokovnice (zip)<small>STL + návod a šrouby</small></a>
+      </div></div>
+    <div class="card"><span class="kick">Ostatní</span><h2>Další</h2>
+      <div class="links">
+        <a href="rozcestnik.html">Všechny stránky (původní rozcestník)<small>přímé odkazy na disciplíny ke kopírování</small></a>
       </div>
-    </section>
-  </div>
-
-  <h3>Vybavení – pro obě části</h3>
-  <div class="gear">
-    <div class="card"><span class="tag">spoušť</span><b>Bluetooth spoušť</b><p>Funguje v brokovnicích i v pistoli a pušce. Zpoždění si každá hra změří sama (menu → ZMĚŘIT / SPOUŠŤ) a ránu vyhodnotí v okamžiku stisku.</p><p><a href="servis.html">Servis spouště</a> · <a href="zaznam.html">Záznam ze střelnice</a></p></div>
-    <div class="card"><span class="tag">držák</span><b>Držák ovladače – brokovnice</b><p>Na kozlici se nejdřív na horní lištu připevní Picatinny lišta, na ni se nasune základna. Pravý ovladač je nad horní lištou, nakloněný dopředu. Dva ozubené klouby (otáčení i náklon) na kolečko, bez nářadí.</p><p><a href="drzak/drzak_brokovnice_v12b.zip">Stáhnout STL (zip)</a> · <a href="drzak/brokovnice-v12b/NAVOD.txt">Návod a šrouby</a></p></div>
-    <div class="card"><span class="tag">připravuje se</span><b>Držák – pistole a puška</b><p>Úchyt ovladače na pistolový rám a na puškový rail tak, aby šla použít stejná spoušť.</p></div>
-  </div>
-  <footer>Odkazy fungují i se značkou za # – otevřou rovnou danou disciplínu.</footer>
+      <button class="btn" type="button" id="resetBtn">Zapomenout volby průvodce</button>
+    </div>
+  </section>
 </div>
+
+<nav class="tabs" aria-label="Sekce">
+  <button type="button" data-tab="trenink" aria-pressed="true">TRÉNINK</button>
+  <button type="button" data-tab="vyhodnoceni" aria-pressed="false">VYHODNOCENÍ</button>
+  <button type="button" data-tab="nastaveni" aria-pressed="false">NASTAVENÍ</button>
+</nav>
+
 <script>
-document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
-  const a=b.parentElement.querySelector('a'), url=new URL(a.getAttribute('href'),location.href).href;
-  const hotovo=()=>{ b.textContent='Zkopírováno'; setTimeout(()=>b.textContent='Kopírovat',1500); };
-  try{ navigator.clipboard.writeText(url).then(hotovo,()=>vyber(a)); }catch(e){ vyber(a); }
-}));
-function vyber(a){ const r=document.createRange(); r.selectNodeContents(a.querySelector('small')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+const VERZE='2026.12.07-1';
+document.getElementById('ver').textContent='verze '+VERZE;
+const $=id=>document.getElementById(id);
+
+/* ---------- disciplíny ---------- */
+// VR brokovnice → brokovnice.html#…
+const BROK=[
+  {g:'Skeet', pozn:'terč letí napříč – hodnotí se švih a dotažení', d:[
+    {id:'skeet', n:'Skeet', s:'olympijský, 8 stanovišť'}]},
+  {g:'Trap', pozn:'terč odlétá – hodnotí se reakce a úhel', d:[
+    {id:'trap-olympijsky', n:'Olympijský trap', s:'15 vrhaček'},
+    {id:'trap-automaticky', n:'Automatický trap', s:'1 kývající vrhačka'},
+    {id:'trap-americky', n:'Americký trap', s:'5 stanovišť × 5'},
+    {id:'trap-dtl', n:'DTL', s:'Down the Line'},
+    {id:'trap-univerzalni', n:'Univerzální trap', s:'5 vrhaček'}]},
+  {g:'Sporting a lov', pozn:'smíšené terče', d:[
+    {id:'compak', n:'Compak sporting'},
+    {id:'parkur', n:'Parkur v lese'},
+    {id:'bazanti', n:'Lov – bažantí naháňka'},
+    {id:'holubi', n:'Lov – tah holubů'},
+    {id:'prisery', n:'Létající příšery', s:'pro zábavu'}]}
+];
+// VR kulová → kulove.html#<id>
+const KUL=[
+  {g:'Mířená střelba', pozn:'klid, stabilita, čistý stisk', d:[
+    {id:'p25', n:'Pistole – přesná střelba'}, {id:'p10', n:'Pistole 10 m – nácvik spouště'},
+    {id:'r50', n:'Puška 50 m – mířidla'}, {id:'r100', n:'Puška – boční vítr'},
+    {id:'biatlon', n:'Biatlon 50 m'}, {id:'prs', n:'Ocel 100–300 m (PRS)'}]},
+  {g:'Drily a rychlost', pozn:'čas a zásahy', d:[
+    {id:'bill', n:'Bill drill'}, {id:'dvojice3', n:'Dvojice na 3, 7 a 15 m'}, {id:'mozambik', n:'Mozambik'},
+    {id:'fast', n:'F.A.S.T.'}, {id:'plates', n:'Plate rack'}, {id:'dot', n:'Dot torture'},
+    {id:'steel5', n:'Steel Challenge: 5 plechů'}, {id:'smoke', n:'Steel: Smoke & Hope'}, {id:'accel', n:'Steel: Accelerator'}]},
+  {g:'IPSC a IDPA', pozn:'pohyb mezi pozicemi, více cílů', d:[
+    {id:'classic', n:'IPSC: Klasika (8 cílů)'}, {id:'elpres', n:'El Presidente'}, {id:'move', n:'IPSC pohybová: 3 boxy'},
+    {id:'mover', n:'Pohyblivý terč'}, {id:'dropturn', n:'Popper a drop-turner'}, {id:'swinger', n:'Kyvadlo za nevinným'},
+    {id:'idpa1', n:'IDPA: 3 terče na 5 m'}, {id:'idpa2', n:'IDPA: za krytem'}]},
+  {g:'Taktická střelba', pozn:'živé hrozby, kryty, rozhodování', d:[
+    {id:'dum', n:'Dům – 3 místnosti'}, {id:'roh', n:'Chodba a roh'}, {id:'auto', n:'Ulice: kryt za autem'},
+    {id:'noc', n:'Noční dům se svítilnou'}, {id:'rukojmi', n:'Rukojmí'}, {id:'market', n:'Supermarket'},
+    {id:'oc', n:'Obchodní centrum'}, {id:'metro', n:'Metro – nástupiště'}, {id:'chodby', n:'Metro – chodby'},
+    {id:'bus', n:'Autobus'}, {id:'trosky', n:'Postapo: vrakoviště'}]}
+];
+// střelnice → zaznam.html#program=N (čísla programů ve spoušti)
+const STREL=[
+  {g:'Volný trénink', pozn:'střílíš, jak chceš – každá rána se zapíše', d:[
+    {id:'0', n:'Skeet – jednotlivé terče'}, {id:'1', n:'Skeet – dvojice'}, {id:'8', n:'Trap – trénink'}]},
+  {g:'Položka po stanovištích', pozn:'aplikace přiřadí každé ráně stanoviště podle pořadí', d:[
+    {id:'2', n:'Skeet 25'}, {id:'3', n:'Lovecké kolo'}, {id:'5', n:'Olympijský trap 25'},
+    {id:'4', n:'Americký trap 25'}, {id:'6', n:'Univerzální trap 25'}, {id:'7', n:'Double trap'}]}
+];
+
+/* ---------- stav průvodce (pamatuje se) ---------- */
+const KEY='pruvodce-volby';
+let V={kde:null,vstup:null,zbran:null,disc:null};
+try{ Object.assign(V, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
+function uloz(){ try{ localStorage.setItem(KEY, JSON.stringify(V)); }catch(e){} }
+
+function seznam(){ if(V.kde==='strelnice') return V.zbran==='brok'?STREL:null; if(V.kde==='doma'&&V.zbran) return V.zbran==='brok'?BROK:KUL; return null; }
+function najdi(id){ const L=seznam(); if(!L) return null; for(const g of L) for(const d of g.d) if(d.id===id) return {g,d}; return null; }
+
+function render(){
+  // krok 2 jen doma
+  $('sVstup').hidden = V.kde!=='doma';
+  $('nZbran').textContent = V.kde==='doma'?'3':'2'; $('nDisc').textContent = V.kde==='doma'?'4':'3';
+  // na střelnici zatím jen brokovnice
+  const kulBtn=document.querySelector('#cZbran [data-v="kul"]');
+  kulBtn.disabled = V.kde==='strelnice';
+  kulBtn.querySelector('.s').textContent = V.kde==='strelnice' ? 'na střelnici zatím jen brokovnice' : 'pistole a puška – hodnotí se okamžik výstřelu';
+  if(V.kde==='strelnice' && V.zbran==='kul') V.zbran='brok';
+  for(const [id,k] of [['cKde','kde'],['cVstup','vstup'],['cZbran','zbran']])
+    document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===V[k])));
+  // disciplíny
+  const L=seznam(), box=$('discList'); box.innerHTML='';
+  if(!L){ box.innerHTML='<p style="color:var(--muted);margin:0">Nejdřív vyber, kde jsi a jakou zbraní střílíš.</p>'; }
+  else for(const g of L){
+    const h=document.createElement('div'); h.className='grp'; h.innerHTML=`<span>${g.g}</span><small>${g.pozn}</small>`; box.appendChild(h);
+    const w=document.createElement('div'); w.className='disc';
+    for(const d of g.d){ const b=document.createElement('button'); b.type='button'; b.dataset.id=d.id; b.setAttribute('aria-pressed', String(d.id===V.disc));
+      b.innerHTML=d.n+(d.s?`<small>${d.s}</small>`:''); w.appendChild(b); }
+    box.appendChild(w); }
+  // START
+  const f=najdi(V.disc), ok=!!f && (V.kde==='strelnice' || !!V.vstup), go=$('goBtn'), tips=[];
+  if(!ok){ $('goSum').textContent = !V.kde?'Vyber, kde jsi':V.kde==='doma'&&!V.vstup?'Vyber, čím střílíš':!V.zbran?'Vyber zbraň':'Vyber disciplínu';
+    go.setAttribute('aria-disabled','true'); go.removeAttribute('href'); $('goTips').innerHTML=''; return; }
+  let url;
+  if(V.kde==='strelnice'){ url='zaznam.html#program='+V.disc;
+    $('goSum').textContent='Střelnice · '+f.d.n;
+    tips.push('Spoušť přepni do režimu STŘELNICE (SHOOTING): podrž tlačítko 5 s.');
+    tips.push('Otevře se záznam – připoj spoušť, program se nastaví sám, pak START. Telefon pak může do kapsy.');
+    if(f.g.g.startsWith('Položka')) tips.push('Střílej v pořadí položky – aplikace přiřadí každé ráně stanoviště podle pořadí.');
+    tips.push('Po položce dej STOP – záznamy se stáhnou a hned uvidíš rozbor pohybu.');
+  } else {
+    url=(V.zbran==='brok'?'brokovnice.html#':'kulove.html#')+V.disc;
+    $('goSum').textContent='Doma ve VR · '+f.d.n;
+    if(V.vstup==='spoust'){ tips.push('Spoušť v režimu DOMA (HOME) a spárovaná s Questem jako klávesnice.'); tips.push('Ovladač Questu je v držáku na zbrani – určuje míření.'); }
+    else tips.push('Střílíš spouští ovladače Questu – ovladač v držáku na zbrani.');
+    tips.push('Otevři odkaz v prohlížeči v Questu a dej „Vstoupit do VR“.');
+    tips.push(V.zbran==='brok'?'Rány z VR se samy objeví v Vyhodnocení → Rozbor pohybu.':'Výsledek a rozbor ran uvidíš po položce, pokus se zapíše do deníku.');
+  }
+  $('goTips').innerHTML=tips.map(t=>`<li>${t}</li>`).join('');
+  go.href=url; go.setAttribute('aria-disabled','false');
+}
+function klik(id,k){ $(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return;
+  V[k]=b.dataset.v; if(k!=='vstup'&&!najdi(V.disc)) V.disc=null; if(!najdi(V.disc)) V.disc=null; uloz(); render(); }); }
+klik('cKde','kde'); klik('cVstup','vstup'); klik('cZbran','zbran');
+$('discList').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; V.disc=b.dataset.id; uloz(); render();
+  if(matchMedia('(max-width: 700px)').matches) $('go').scrollIntoView({behavior:'smooth',block:'end'}); });
+$('resetBtn').onclick=()=>{ V={kde:null,vstup:null,zbran:null,disc:null}; uloz(); render(); ukaz('trenink'); };
+
+/* ---------- záložky ---------- */
+function ukaz(t){ const m={trenink:'pTrenink',vyhodnoceni:'pVyhod',nastaveni:'pNast'};
+  for(const [k,id] of Object.entries(m)) $(id).hidden = k!==t;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tab===t)));
+  if(t==='vyhodnoceni') vyhod();
+  try{ history.replaceState(null,'', t==='trenink'?location.pathname:'#'+t); }catch(e){} scrollTo(0,0); }
+document.querySelector('nav.tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) ukaz(b.dataset.tab); });
+
+/* ---------- vyhodnocení ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function vyhod(){
+  let vr=null; try{ vr=JSON.parse(localStorage.getItem('skeet-vrrec')||'null'); }catch(e){}
+  const n=vr&&vr.recs?vr.recs.length:0;
+  $('vrStat').textContent = n ? `V tomto prohlížeči je ${n} ran z VR brokovnice – v rozboru se načtou samy.` : 'V tomto prohlížeči zatím nejsou žádné rány z VR brokovnice.';
+  let d=[]; try{ d=JSON.parse(localStorage.getItem('st-denik')||'[]'); }catch(e){}
+  const tb=$('denik').querySelector('tbody'); tb.innerHTML='';
+  $('denikPrazdny').hidden = d.length>0; $('denik').hidden = !d.length;
+  for(const x of d.slice(-15).reverse()){
+    const kdy=new Date(x.ts), tr=document.createElement('tr');
+    tr.innerHTML=`<td class="n">${kdy.toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric'})} ${kdy.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}</td>`+
+      `<td>${esc(x.n||x.id)}<br><small style="color:var(--muted)">${esc(x.zdroj||'')}</small></td>`+
+      `<td class="n">${x.skore==null?'–':esc(x.skore)}</td><td class="n">${x.zas??'–'}/${x.ran??'–'}</td><td class="n">${x.cas!=null?x.cas+' s':'–'}</td>`;
+    tb.appendChild(tr); }
+}
+
+render();
+const h=(location.hash||'').slice(1); ukaz(['vyhodnoceni','nastaveni'].includes(h)?h:'trenink');
 </script>
 </body>
 </html>
