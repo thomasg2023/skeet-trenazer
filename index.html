@@ -125,6 +125,12 @@ dl.ev dd{margin:0;color:var(--muted)}
       <div class="row"><a class="btn pri" href="zaznam.html#zaznamy">Otevřít rozbor</a></div>
     </div>
     <div class="card">
+      <span class="kick">Kulová · střelnice</span>
+      <h2>Rozbor okamžiku výstřelu</h2>
+      <p>Pistole, puška a PDW (např. MP5) ze spouště: chvění poslední sekundu před ranou (v mm na terči), cuknutí při stisku a jeho směr, návrat po rázu, splity mezi ranami a u PDW dávky – počet ran, kadence a zdvih ústí. Zásah ani polohu rány na terči spoušť nezná.</p>
+      <div class="row"><a class="btn pri" href="zaznam.html#zaznamy">Otevřít rozbor</a></div>
+    </div>
+    <div class="card">
       <span class="kick">Kulová · VR</span>
       <h2>Deník pistole a pušky</h2>
       <p>Hodnotí se okamžik výstřelu: kam šly rány a jak jsou rozptýlené (stabilita), skupina dole nebo do strany (cuknutí při stisku), čas a zásahy. Podrobný rozbor každé rány je přímo ve střelnici po položce.</p>
@@ -169,7 +175,7 @@ dl.ev dd{margin:0;color:var(--muted)}
 </nav>
 
 <script>
-const VERZE='2026.12.07-1';
+const VERZE='2026.12.07-2';
 document.getElementById('ver').textContent='verze '+VERZE;
 const $=id=>document.getElementById(id);
 
@@ -212,6 +218,12 @@ const KUL=[
     {id:'bus', n:'Autobus'}, {id:'trosky', n:'Postapo: vrakoviště'}]}
 ];
 // střelnice → zaznam.html#program=N (čísla programů ve spoušti)
+const STREL_KUL=[
+  {g:'Kulová zbraň', pozn:'hodnotí se okamžik výstřelu – firmware spouště 32', d:[
+    {id:'10', n:'Pistole', s:'chvění, cuknutí, návrat, splity · terč 25 m'},
+    {id:'11', n:'Puška', s:'chvění a cuknutí · terč 100 m'},
+    {id:'12', n:'PDW / samopal', s:'např. H&K MP5 – dávky: počet ran, kadence, zdvih ústí'}]}
+];
 const STREL=[
   {g:'Volný trénink', pozn:'střílíš, jak chceš – každá rána se zapíše', d:[
     {id:'0', n:'Skeet – jednotlivé terče'}, {id:'1', n:'Skeet – dvojice'}, {id:'8', n:'Trap – trénink'}]},
@@ -226,7 +238,7 @@ let V={kde:null,vstup:null,zbran:null,disc:null};
 try{ Object.assign(V, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
 function uloz(){ try{ localStorage.setItem(KEY, JSON.stringify(V)); }catch(e){} }
 
-function seznam(){ if(V.kde==='strelnice') return V.zbran==='brok'?STREL:null; if(V.kde==='doma'&&V.zbran) return V.zbran==='brok'?BROK:KUL; return null; }
+function seznam(){ if(V.kde==='strelnice') return V.zbran==='brok'?STREL:V.zbran==='kul'?STREL_KUL:null; if(V.kde==='doma'&&V.zbran) return V.zbran==='brok'?BROK:KUL; return null; }
 function najdi(id){ const L=seznam(); if(!L) return null; for(const g of L) for(const d of g.d) if(d.id===id) return {g,d}; return null; }
 
 function render(){
@@ -234,10 +246,7 @@ function render(){
   $('sVstup').hidden = V.kde!=='doma';
   $('nZbran').textContent = V.kde==='doma'?'3':'2'; $('nDisc').textContent = V.kde==='doma'?'4':'3';
   // na střelnici zatím jen brokovnice
-  const kulBtn=document.querySelector('#cZbran [data-v="kul"]');
-  kulBtn.disabled = V.kde==='strelnice';
-  kulBtn.querySelector('.s').textContent = V.kde==='strelnice' ? 'na střelnici zatím jen brokovnice' : 'pistole a puška – hodnotí se okamžik výstřelu';
-  if(V.kde==='strelnice' && V.zbran==='kul') V.zbran='brok';
+  document.querySelector('#cZbran [data-v="kul"] .s').textContent = V.kde==='strelnice' ? 'pistole, puška, PDW (MP5) – okamžik výstřelu' : 'pistole a puška – hodnotí se okamžik výstřelu';
   for(const [id,k] of [['cKde','kde'],['cVstup','vstup'],['cZbran','zbran']])
     document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===V[k])));
   // disciplíny
@@ -259,7 +268,10 @@ function render(){
     tips.push('Spoušť přepni do režimu STŘELNICE (SHOOTING): podrž tlačítko 5 s.');
     tips.push('Otevře se záznam – připoj spoušť, program se nastaví sám, pak START. Telefon pak může do kapsy.');
     if(f.g.g.startsWith('Položka')) tips.push('Střílej v pořadí položky – aplikace přiřadí každé ráně stanoviště podle pořadí.');
-    tips.push('Po položce dej STOP – záznamy se stáhnou a hned uvidíš rozbor pohybu.');
+    if(V.zbran==='kul'){ tips.push('Spoušť musí mít firmware 32 (Trigger32). Krabička pevně na zbrani – na liště pod hlavní nebo na boku.');
+      tips.push('Rány těsně po sobě (do 1,5 s) tvoří jednu sérii, u PDW se pozná dávka. Pomalá mířená střelba = každá rána zvlášť.');
+      tips.push('Po položce dej STOP – uvidíš chvění, cuknutí, návrat po rázu a splity.'); }
+    else tips.push('Po položce dej STOP – záznamy se stáhnou a hned uvidíš rozbor pohybu.');
   } else {
     url=(V.zbran==='brok'?'brokovnice.html#':'kulove.html#')+V.disc;
     $('goSum').textContent='Doma ve VR · '+f.d.n;

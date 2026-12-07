@@ -104,6 +104,9 @@ details summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .seg4 button:disabled{cursor:default}
 #progSeg{display:flex;flex-direction:column;gap:6px}
 .seg4.s5{grid-template-columns:repeat(5,1fr)}
+.seg4.s3{grid-template-columns:repeat(3,1fr)}
+.ktab{width:100%;border-collapse:collapse;font-size:13px}.ktab th,.ktab td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ktab th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}.ktab td i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+.ktw{overflow-x:auto}
 .seg4 .cap{grid-column:1/-1;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:2px 6px 0}
 .bigbtn{width:100%;border:0;border-radius:16px;padding:22px 12px;font-family:var(--f-disp);font-weight:700;font-size:44px;letter-spacing:.06em;color:#fff;background:var(--ok);line-height:1}
 .bigbtn.stop{background:var(--bad)}
@@ -148,7 +151,7 @@ fieldset:disabled{opacity:.5}
 <body>
 
 <div class="wrap">
-  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.01-2</small></h1>
+  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.07-2</small></h1>
     <div style="display:flex;gap:8px;align-items:center"><select id="langSel" aria-label="Jazyk / Language"><option value="cs">CZ</option><option value="en">GB</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
     <a href="index.html" target="_blank" rel="noopener" title="Otevře se v nové kartě – spoušť zůstane připojená tady" class="btn" id="simLink" style="text-decoration:none;padding:6px 10px">🎯 Simulátor</a><div class="tabs" role="group" aria-label="Záložky"><button id="tZ" aria-pressed="true">Záznamy</button><button id="tN" aria-pressed="false">Nastavení</button><button id="tS" aria-pressed="false">Servis</button></div></div></div>
   <div class="conn"><span class="dot" id="dot"></span><div class="txt" id="connTxt"><b>Spoušť nepřipojena</b></div>
@@ -158,7 +161,8 @@ fieldset:disabled{opacity:.5}
     <div class="card run" id="runCard">
       <div role="group" aria-label="Program" id="progSeg">
         <div class="seg4"><span class="cap">Skeet</span><button data-p="0">Trénink 1 terč</button><button data-p="1">Trénink double</button><button data-p="2">Skeet 25</button><button data-p="3">Lovecké kolo</button></div>
-        <div class="seg4 s5"><span class="cap">Trap</span><button data-p="4">Americký</button><button data-p="5">Olympijský</button><button data-p="6">Univerzální</button><button data-p="7">Double trap</button><button data-p="8">Trénink</button></div></div>
+        <div class="seg4 s5"><span class="cap">Trap</span><button data-p="4">Americký</button><button data-p="5">Olympijský</button><button data-p="6">Univerzální</button><button data-p="7">Double trap</button><button data-p="8">Trénink</button></div>
+        <div class="seg4 s3"><span class="cap">Kulová</span><button data-p="10">Pistole</button><button data-p="11">Puška</button><button data-p="12">PDW / samopal</button></div></div>
       <button class="bigbtn" id="runBtn" disabled>START</button>
       <div class="runinfo" id="runInfo">Připojte spoušť</div>
     </div>
@@ -187,7 +191,7 @@ fieldset:disabled{opacity:.5}
           <span class="hint">Na střelnici „Jen záznam“. Doma na zkoušku „Obojí“: každé cvaknutí, které vystřelí ve VR, se uloží i jako záznam.</span></div>
         <div class="row"><label for="program">Program</label>
           <select id="program"><option value="0">Trénink 1 terč</option><option value="1">Trénink double</option><option value="2">Skeet (25)</option><option value="3">Lovecké kolo (20)</option>
-            <option value="4">Americký trap (25, 5× na stanovišti)</option><option value="5">Olympijský trap (25, stanoviště po terči)</option><option value="6">Univerzální trap (25, stanoviště po terči)</option><option value="7">Double trap (25 dvojic)</option><option value="8">Trénink trap</option></select>
+            <option value="4">Americký trap (25, 5× na stanovišti)</option><option value="5">Olympijský trap (25, stanoviště po terči)</option><option value="6">Univerzální trap (25, stanoviště po terči)</option><option value="7">Double trap (25 dvojic)</option><option value="8">Trénink trap</option><option value="10">Pistole (fw 32)</option><option value="11">Puška (fw 32)</option><option value="12">PDW / samopal, např. MP5 (fw 32)</option></select>
           <span class="hint">Skeet, lovecké kolo a trap: aplikace přiřadí každé ráně stanoviště podle pořadí. Před položkou dejte „Začít novou položku“. U trapu se časy počítají od HOP.</span></div>
         <h2>Ostrá rána</h2>
         <div class="row"><label for="prah_rana_g">Ráz (g)</label><div class="inl"><input type="range" id="prah_rana_g" min="0.5" max="16" step="0.5"><output id="o_prah_rana_g"></output></div>
@@ -275,7 +279,7 @@ fieldset:disabled{opacity:.5}
         <button class="btn danger" id="clearApp">Smazat všechny záznamy v aplikaci</button>
       </div>
       <div class="card fs">
-        <p class="explain">Verze aplikace: <b>2026.12.01-2</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
+        <p class="explain">Verze aplikace: <b>2026.12.07-2</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
         <h2>Komunikace</h2>
         <div class="log" id="log"></div>
       </div>
@@ -319,7 +323,7 @@ function parse(u8) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   if (u8.byteLength < 64 || dv.getUint32(0, true) !== MAGIC) throw new Error('neplatný záznam');
   const h = { idx: dv.getUint16(4, true), nVz: dv.getUint16(6, true), krok: dv.getUint16(8, true), program: dv.getUint8(10), nRan: dv.getUint8(11),
-    ranaMs: [0,1,2,3].map(i => dv.getUint16(12 + 2*i, true)), unix0: dv.getUint32(20, true), up0: dv.getUint32(24, true),
+    ranaMs: [...Array(Math.min(20, Math.max(4, dv.getUint8(11))))].map((_, i) => dv.getUint16(i < 4 ? 12 + 2*i : 32 + 2*(i - 4), true)), unix0: dv.getUint32(20, true), up0: dv.getUint32(24, true),
     perioda: dv.getUint8(28) || 10, bat: dv.getInt8(29), predvolba: dv.getUint8(30), polozka: dv.getUint8(31) };
   const n = Math.min(h.nVz, Math.floor((u8.byteLength - 64) / 10));
   const W = [], A = [], M = [];
@@ -332,8 +336,8 @@ function parse(u8) {
 function build(h, W, A, M) {   // opačný směr – pro ukázková data
   const n = W.length, u8 = new Uint8Array(64 + n * 10), dv = new DataView(u8.buffer);
   dv.setUint32(0, MAGIC, true); dv.setUint16(4, h.idx||0, true); dv.setUint16(6, n, true); dv.setUint16(8, h.krok||0, true);
-  dv.setUint8(10, h.program||0); dv.setUint8(11, h.ranaMs.length);
-  h.ranaMs.forEach((m, i) => dv.setUint16(12 + 2*i, m, true));
+  dv.setUint8(10, h.program||0); dv.setUint8(11, Math.min(20, h.ranaMs.length));
+  h.ranaMs.slice(0, 20).forEach((m, i) => dv.setUint16(i < 4 ? 12 + 2*i : 32 + 2*(i - 4), m, true));   // v32: 5.–20. rána v rezervě hlavičky
   dv.setUint32(20, h.unix0||0, true); dv.setUint32(24, h.up0||0, true); dv.setUint8(28, 10); dv.setInt8(29, h.bat ?? 80);
   dv.setUint8(30, 255); dv.setUint8(31, h.polozka||0);
   const c16 = v => Math.max(-32768, Math.min(32767, Math.round(v / 0.07))), c8 = v => Math.max(-127, Math.min(127, Math.round(v * 8)));
@@ -356,16 +360,20 @@ const PROGS = {
   6: { n: 'Univerzální trap', k: 'UT', seq: [...Array(25)].map((_, i) => [i % 5 + 1, 'T']), trap: true },
   7: { n: 'Double trap', k: 'DT', seq: [...Array(25)].map((_, i) => [i % 5 + 1, 'TD']), trap: true },
   8: { n: 'Trénink trap', k: 'TT', seq: null, trap: true },
+  // KULOVÉ (firmware 32+): hodnotí se okamžik výstřelu – klid před ranou, cuknutí při stisku, návrat po ráně, splity
+  10: { n: 'Pistole', k: 'PI', seq: null, kul: true, dist: 25, jerk: [2.0, 4.0], chv: [1.5, 3.0] },
+  11: { n: 'Puška', k: 'PU', seq: null, kul: true, dist: 100, jerk: [0.7, 1.5], chv: [0.5, 1.0] },
+  12: { n: 'PDW / samopal', k: 'PD', seq: null, kul: true, dist: 25, jerk: [1.5, 3.0], chv: [1.0, 2.0], davka: true },
 };
 
 /* ---------- osa hlavně ---------- */
 const OSY = { '+X': [1,0,0], '-X': [-1,0,0], '+Y': [0,1,0], '-Y': [0,-1,0], '+Z': [0,0,1], '-Z': [0,0,-1] };
-function osaHlavne(W, A, s, pref) {
+function osaHlavne(W, A, s, pref, minRate = 200) {
   if (pref && OSY[pref]) return { B: OSY[pref], auto: false };
   const n = W.length, U = norm(meanV(A, s - 30, s - 5));
   let best = -1, bi = -1;
   for (let i = clampI(s - 1, n); i <= clampI(s + 8, n); i++) { const l = len(W[i]); if (l > best) { best = l; bi = i; } }
-  if (best < 200) return { B: [1,0,0], auto: false, nejista: true };
+  if (best < minRate) return { B: [1,0,0], auto: false, nejista: true };
   let L = W[bi]; L = norm(sub(L, mul(U, dot(L, U))));
   let B = norm(cross(L, U));
   // první prudký pohyb po ráně = zdvih ústí → elevace hlavně musí růst
@@ -610,6 +618,89 @@ function trapRozbor(res, x) {
   return res;
 }
 
+/* ---------- KULOVÉ ZBRANĚ: rozbor okamžiku výstřelu ---------- */
+// pro každou ránu: doba míření, chvění v poslední sekundě (mrad → mm na vzdálenost terče), cuknutí těsně před ranou
+// (pohyb v posledních ~90 ms proti trendu), návrat po ráně (kdy se zbraň uklidní) a split mezi ranami; u PDW dávky
+function analyzeKul(rec, opt = {}) {
+  const czk = (x, d = 2) => x.toFixed(d).replace('.', ',');
+  const { h } = rec, W0 = rec.W, A = rec.A, n = W0.length, dt = h.perioda / 1000, P = PROGS[h.program] || PROGS[10];
+  const S = h.ranaMs.slice(0, h.nRan).map(ms => clampI(Math.round(ms / h.perioda), n)).filter((v, i, a) => i === 0 || v > a[i - 1]);
+  if (!S.length) throw new Error('záznam bez rány');
+  const s1 = S[0], sL = S[S.length - 1];
+  const ax = osaHlavne(W0, A, s1, opt.osa, 60), B = ax.B;   // menší ráz než u brokovnice (9 mm, PDW)
+  let bias = [0,0,0], bestQ = 1e9;
+  for (let i = 0; i + 30 < s1 - 20; i += 5) { const m = meanV(W0, i, i + 29); let q = 0; for (let k = i; k < i + 30; k++) q += len(sub(W0[k], m)); q /= 30;
+    if (q < bestQ && len(m) < 8) { bestQ = q; bias = m; } }
+  if (bestQ > 4) bias = [0,0,0];
+  const W = W0.map(w => sub(w, bias)), maska = new Array(n).fill(false);
+  for (const s of S) { const a = clampI(s - 1, n), b = clampI(s + 12, n), w0 = W[clampI(a - 1, n)], w1 = W[clampI(b + 1, n)];
+    for (let i = a; i <= b; i++) { const t = (i - a + 1) / (b - a + 2); W[i] = add(mul(w0, 1 - t), mul(w1, t)); maska[i] = true; } }
+  const spR = W0.map(w => len(sub(sub(w, bias), mul(B, dot(sub(w, bias), B))))), sp = spR.map((_, i) => mean(spR, i - 1, i + 1));
+  const r = clampI(s1 - 15, n), U = norm(meanV(A, r - 5, r + 5)), Bh = norm(sub(B, mul(U, dot(B, U)))), Y = cross(U, Bh);
+  const R = new Array(n); R[r] = [Bh, Y, U];
+  for (let i = r; i < n - 1; i++) R[i + 1] = mm(R[i], rotMat(W[i], dt));
+  for (let i = r; i > 0; i--) R[i - 1] = mm(R[i], rotMat(mul(W[i - 1], -1), dt));
+  const MR = 1000 / DEG;   // stupně → mrad
+  const yaw = [], pitch = [];
+  for (let i = 0; i < n; i++) { const b = mv(R[i], B); yaw.push(-Math.atan2(b[1], b[0]) * DEG * MR); pitch.push(Math.asin(Math.max(-1, Math.min(1, b[2]))) * DEG * MR); }
+  const fit = (arr, a, b) => { let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0; for (let i = a; i <= b; i++) { sx += i; sy += arr[i]; sxx += i * i; sxy += i * arr[i]; m++; }
+    const k = m > 1 ? (m * sxy - sx * sy) / (m * sxx - sx * sx || 1) : 0; return { k, q: (sy - k * sx) / (m || 1) }; };
+  const davkaMez = 0.15;
+  const rany = S.map((s, j) => {
+    const prev = j ? S[j - 1] : -1e9, split = j ? (s - prev) * dt : null, vDavce = split != null && split < davkaMez;
+    // doba míření: od posledního hrubého pohybu (> 40 °/s) nebo od předchozí rány
+    let m0 = Math.max(0, prev + 13); for (let i = s - 3; i > Math.max(0, prev + 13); i--) if (sp[i] > 40 && !maska[i]) { m0 = i + 1; break; }
+    const mireni = (s - m0) * dt, zOkna = m0 <= 0 && j === 0;
+    // chvění: poslední 1 s (nejvýš od začátku míření), bez lineárního trendu, RMS poloměr
+    const a0 = Math.max(m0, s - 100), a1 = s - 5; let chv = null;
+    if (a1 - a0 >= 15) { const fy = fit(yaw, a0, a1), fp = fit(pitch, a0, a1); let q = 0;
+      for (let i = a0; i <= a1; i++) q += (yaw[i] - fy.k * i - fy.q) ** 2 + (pitch[i] - fp.k * i - fp.q) ** 2; chv = Math.sqrt(q / (a1 - a0 + 1)); }
+    // cuknutí: posun ústí s-10 → s-2 proti trendu z okna s-40 … s-11
+    let cuk = null;
+    if (!vDavce && s - 40 > Math.max(0, prev + 13)) { const t0 = s - 40, t1 = s - 11, fy = fit(yaw, t0, t1), fp = fit(pitch, t0, t1);
+      const dy = (yaw[s - 2] - yaw[s - 10]) - fy.k * 8, dp = (pitch[s - 2] - pitch[s - 10]) - fp.k * 8;
+      // běžný pohyb za 80 ms v klidné fázi míření (chvění) – cuknutí musí být výrazně větší
+      const u0 = Math.min(t0, Math.max(a0, s - 100)), gy = fit(yaw, u0, t1), gp = fit(pitch, u0, t1);
+      let q = 0, c = 0; for (let i = u0; i + 8 <= t1; i++) { q += (yaw[i + 8] - yaw[i] - gy.k * 8) ** 2 + (pitch[i + 8] - pitch[i] - gp.k * 8) ** 2; c++; }
+      cuk = { dy, dp, m: Math.hypot(dy, dp), typ: c ? Math.sqrt(q / c) : 0 }; }
+    // návrat: první klid (< 30 °/s po 50 ms) po rázu
+    let navrat = null; const lim = j < S.length - 1 ? S[j + 1] - 1 : n - 6;
+    for (let i = s + 13; i < lim; i++) { let ok = true; for (let k = i; k < i + 5; k++) if (sp[k] > 30) { ok = false; break; } if (ok) { navrat = (i - s) * dt; break; } }
+    return { s, split, vDavce, mireni: vDavce ? null : mireni, zOkna, chv, cuk, navrat };
+  });
+  // dávky (PDW): rány s odstupem < 0,15 s
+  const davky = []; let cur = null;
+  rany.forEach((x, i) => { if (x.vDavce) { if (!cur) { cur = { od: i - 1, do: i }; davky.push(cur); } else cur.do = i; } else cur = null; });
+  davky.forEach(d => { const a = S[d.od], b = S[d.do], ms = (b - a) * dt; d.n = d.do - d.od + 1; d.kadence = d.n > 1 ? Math.round(60 / (ms / (d.n - 1))) : null;
+    const k = clampI(b + 14, n), z = clampI(a - 2, n);
+    // v dávce se ráz nemaskuje (překrývá se) – natočení se integruje ze surového gyra
+    let Q = R[z]; for (let i = z; i < k; i++) Q = mm(Q, rotMat(sub(W0[i], bias), dt));
+    const b0 = mv(R[z], B), b1 = mv(Q, B), Yw = v => -Math.atan2(v[1], v[0]) * DEG * MR, Pt = v => Math.asin(Math.max(-1, Math.min(1, v[2]))) * DEG * MR;
+    d.zdvih = Pt(b1) - Pt(b0); d.bok = Yw(b1) - Yw(b0); d.cas = ms; });
+  // hodnocení
+  const [jw, jb] = P.jerk, [cw, cb] = P.chv, C = (x, w, b) => x == null ? 'fg' : x >= b ? 'bad' : x >= w ? 'warn' : 'ok';
+  const smerCuk = c => { if (!c || c.m < jw || c.m < 2 * c.typ) return ''; const v = c.dp < -c.m * 0.4 ? 'dolů' : c.dp > c.m * 0.4 ? 'nahoru' : '', hh = c.dy < -c.m * 0.4 ? 'vlevo' : c.dy > c.m * 0.4 ? 'vpravo' : '';
+    return [v, hh].filter(Boolean).join(' ') || 'do strany'; };
+  rany.forEach(x => { x.cC = !x.cuk ? 'fg' : x.cuk.m >= jb && x.cuk.m >= 3 * x.cuk.typ ? 'bad' : x.cuk.m >= jw && x.cuk.m >= 2 * x.cuk.typ ? 'warn' : 'ok'; x.chC = C(x.chv, cw, cb); x.smer = smerCuk(x.cuk);
+    x.mm = x.chv != null ? x.chv * P.dist : null; });
+  const rank = { bad: 0, warn: 1, ok: 2, fg: 3 }, horsi = (a, b) => rank[a] <= rank[b] ? a : b;
+  const cuky = rany.filter(x => x.cC === 'bad' || x.cC === 'warn'), worst = rany.reduce((c, x) => horsi(c, horsi(x.cC, x.chC)), 'fg');
+  const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const chvAvg = avg(rany.map(x => x.chv).filter(v => v != null)), splits = rany.map(x => x.split).filter(v => v != null && v >= davkaMez);
+  const navr = avg(rany.map(x => x.navrat).filter(v => v != null));
+  let v;
+  if (davky.length && P.davka) { const d = davky[0];
+    v = { c: Math.abs(d.zdvih) > 25 ? 'warn' : 'ok', t: `Dávka ${d.n} ran`, s: `${d.kadence ? d.kadence + ' ran/min · ' : ''}ústí se ${d.zdvih >= 0 ? 'zvedlo' : 'sklonilo'} o ${czk(Math.abs(d.zdvih) / 1000 * P.dist * 100, 0)} cm na ${P.dist} m${Math.abs(d.bok) > 5 ? ', stočilo ' + (d.bok > 0 ? 'vpravo' : 'vlevo') : ''} (přibližně)` }; }
+  else if (worst === 'bad' && cuky.length) { const x = cuky.find(y => y.cC === 'bad') || cuky[0];
+    v = { c: 'bad', t: `Cuknutí ${x.smer}`, s: 'Těsně před ranou se ústí pohnulo – stisk není plynulý nebo čekáš ránu (předvídání rázu).' }; }
+  else if (worst === 'bad') v = { c: 'bad', t: 'Velké chvění před ranou', s: 'Mířidla se v poslední sekundě hodně pohybují – postoj, dech, přirozený bod míření.' };
+  else if (worst === 'warn') v = cuky.length ? { c: 'warn', t: `Mírné cuknutí ${cuky[0].smer}`, s: 'Malý pohyb ústí při stisku – prst táhni rovně dozadu, výstřel ať překvapí.' }
+    : { c: 'warn', t: 'Chvění před ranou', s: 'Klid je průměrný – zkus delší výdech a stisk v klidové pauze.' };
+  else v = { c: 'ok', t: S.length > 1 ? 'Čisté rány' : 'Čistý výstřel', s: 'Ústí v klidu a stisk bez cuknutí.' };
+  const num = S.length > 1 && splits.length ? { v: `${czk(avg(splits))} s`, l: 'průměrný split' } : chvAvg != null ? { v: `${czk(chvAvg * P.dist, 0)} mm`, l: `chvění na ${P.dist} m` } : { v: '–', l: '' };
+  return { kul: true, S, s1, sL, rany, davky, yaw, pitch, sp, maska, osa: ax, bias, v, num, P, chvAvg, navr, splits, cuky, dt, n };
+}
+
 /* ---------- ukázková data: simulace pohybu zbraně → stejný binární formát ---------- */
 function demo() {
   const D = 1 / 0.01;   // vzorků za sekundu
@@ -678,10 +769,26 @@ function demo() {
     [trapS({ shots: [1.72] }), 0], [trapS({ shots: [1.7, 2.05], smer: -1 }), 1], [trapS({ shots: [1.76], stoupa: true, rych: 12 }), 2],
     [trapS({ shots: [1.75, 2.3], cekal: true }), 3], [trapS({ shots: [2.35], reakce: 0.45, stop: true, smer: -1 }), 4],
   ].map(([scn, krok], i) => gen(scn, { idx: 10 + i, krok, program: 4, polozka: 8, unix0: now + 900 + i * 25, up0: 900000 + i * 25000 }));
-  return recs.concat(trapy);
+  // kulové: pistole – zvednutí, míření s chvěním, 1 čistá rána, 1 cuknutí dolů vlevo; drill 3 rány; PDW dávka 5 ran
+  const noise = (t, a, f) => a * (Math.sin(t * f) * 0.6 + Math.sin(t * f * 2.3 + 1) * 0.4);
+  const pist = (o) => ({ len: 5.2, hop: -9, shots: o.shots, h: t => 0.3 * sm((t - 0.4) / 0.5),
+    f: t => { let y = -10 + 10 * sm((t - 0.4) / 0.6), p = -35 + 35 * sm((t - 0.4) / 0.6);
+      y += noise(t, o.chv || 0.06, 9); p += noise(t + 3, o.chv || 0.06, 7);
+      for (const s of o.shots) { if (o.cuk && t > s - 0.09 && t < s) { const u = (t - (s - 0.09)) / 0.09; p -= 0.35 * u; y -= 0.2 * u; } if (o.cuk && t >= s) { p -= 0.35; y -= 0.2; }
+        p += 9 * Math.max(0, kick(t, s) / 7) * (t > s ? Math.exp(-(t - s) / 0.25) * 1.6 : 0); }
+      return [y, p]; } });
+  const pdw = { len: 4.2, hop: -9, shots: [2.5, 2.575, 2.65, 2.725, 2.8], h: () => 0,
+    f: t => { let y = noise(t, 0.05, 8), p = noise(t + 2, 0.05, 6);
+      for (const s of pdw.shots) { if (t > s) p += 0.35 * (1 - Math.exp(-(t - s) / 0.05)); p += 3 * kick(t, s) / 7; }
+      if (t > 2.8) p -= 1.2 * sm((t - 2.9) / 0.5); if (t > 2.5) y += 0.25 * sm((t - 2.5) / 0.3);
+      return [y, p]; } };
+  const kul = [
+    [pist({ shots: [3.6] }), 10], [pist({ shots: [3.7], cuk: true }), 10], [pist({ shots: [3.45, 3.8, 4.15], chv: 0.07 }), 10], [pdw, 12],
+  ].map(([scn, prog], i) => gen(scn, { idx: 20 + i, krok: i, program: prog, polozka: prog === 12 ? 10 : 9, unix0: now + 1800 + i * 30, up0: 1800000 + i * 30000 }));
+  return recs.concat(trapy, kul);
 }
 
-return { parse, build, analyze, demo, PROGS, OSY };
+return { parse, build, analyze, analyzeKul, demo, PROGS, OSY };
 })();
 if (typeof module !== 'undefined') module.exports = AN;
 
@@ -1031,7 +1138,7 @@ function collect(cmd, endP, idleMs = 5000) {   // pošle příkaz a sbírá řá
 }
 const ask = (cmd, startsWith, ms) => collect(cmd, l => startsWith.some(s => l.startsWith(s)), ms).then(a => a[a.length - 1]);
 
-const VERZE = '2026.12.07-1';
+const VERZE = '2026.12.07-2';
 window.addEventListener('error', e => { try { log('! chyba programu (verze ' + VERZE + '): ' + (e.message || '?')); } catch (_) {} });
 // nejčastější příčina: telefon si pamatuje staré spárování, které spoušť už nezná („Peer removed pairing information“)
 const ZAPOMENOUT = 'Nejčastěji je to staré spárování: v iPhonu Nastavení → Bluetooth → Skeet Trigger → ⓘ → <u>Zapomenout toto zařízení</u> (na Macu Nastavení systému → Bluetooth → ⓘ → Zapomenout). Pak vypněte a zapněte Bluetooth, úplně zavřete Bluefy a dejte znovu Připojit; párování potvrďte. Ve Questu spoušť případně spárujte znovu.';
@@ -1213,7 +1320,8 @@ function showRun() {
     : 'Zastaveno. Zvolte program a dejte START – začne nová položka.';
 }
 let runBusy = false;
-async function zvolProgram(p) { await ask('program ' + p, ['X ']); await ask('ulozit', ['OK', 'CHYBA']); await ask('stav', ['S ']); }
+async function zvolProgram(p) { if (+p >= 10 && stav && +stav.verze < 32) { zMsg('Kulové programy potřebují firmware 32 – nahrajte Trigger32.'); return; }
+  await ask('program ' + p, ['X ']); await ask('ulozit', ['OK', 'CHYBA']); await ask('stav', ['S ']); }
 $('progSeg').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; await zvolProgram(b.dataset.p); };
 // průvodce (index.html) → zaznam.html#program=N : program se nastaví ve spoušti hned po připojení
 let pruvodceProg = null;
@@ -1370,8 +1478,8 @@ $('demoBtn').onclick = async () => {
   if (await demoSync()) { for (const o of await DB.all()) if (o.demo) await DB.del(o.key); await demoSync(); render(); zMsg('Ukázková data odebrána.'); return; }
   const recs = AN.demo();
   const hits = [[true], [true, false], [false, true], [true, true], [false], [true], [true], [false, true], [true], [false, false], [false]];
-  for (const [i, r] of recs.entries()) await DB.put({ key: 'demo-' + i, bytes: AN.build({ ...r.h, ranaMs: r.h.ranaMs.slice(0, r.h.nRan) }, r.W, r.A, r.M), hits: hits[i] || [], polozka: r.h.program === 3 ? 'demo' : 'demo-trap', krok: r.h.krok, program: r.h.program, unix: r.h.unix0, up: r.h.up0, demo: true });
-  await demoSync(); render(); zMsg('Přidány ukázkové položky: lovecké kolo (6 terčů) a americký trap (5 terčů).'); };
+  for (const [i, r] of recs.entries()) await DB.put({ key: 'demo-' + i, bytes: AN.build({ ...r.h, ranaMs: r.h.ranaMs.slice(0, r.h.nRan) }, r.W, r.A, r.M), hits: hits[i] || [], polozka: ({ 3: 'demo', 4: 'demo-trap', 10: 'demo-pistole', 12: 'demo-pdw' })[r.h.program] || 'demo', krok: r.h.krok, program: r.h.program, unix: r.h.unix0, up: r.h.up0, demo: true });
+  await demoSync(); render(); zMsg('Přidány ukázkové položky: lovecké kolo, americký trap, pistole (3 záznamy) a PDW dávka.'); };
 $('clearApp').onclick = async e => { const b = e.currentTarget;
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Opravdu smazat vše v aplikaci?'; return; }
   for (const o of await DB.all()) await DB.del(o.key); delete b.dataset.sure; b.textContent = 'Smazat všechny záznamy v aplikaci'; render(); };
@@ -1478,6 +1586,64 @@ function card(o, a, st) {
     <details><summary>Technické údaje</summary><p class="explain">osa hlavně ${a.osa.auto ? 'zjištěna' : 'pevná'} [${a.osa.B.map(v => cz(v, 2)).join('; ')}] · posun gyra ${a.bias.map(v => cz(v, 1)).join('/')} °/s · mikrofon klid ${a.floor}, práh HOP ${Math.round(a.prah)}${a.smerZmena != null ? ' · změna směru po 1. ráně ' + Math.round(a.smerZmena) + '°' : ''} · ${o.demo ? 'ukázková data' : 'krok ' + o.krok}</p></details>
   </section>`;
 }
+/* ---------- KULOVÉ: karta a souhrn ---------- */
+function kulTrace(a) {   // stopa ústí poslední 1 s před každou ranou, společný rámec od 1. rány, v mm na vzdálenost terče
+  const P = a.P, k = P.dist / 1, y0 = a.yaw[a.s1 - 2], p0 = a.pitch[a.s1 - 2], pts = [];
+  const tr = a.rany.map(x => { const o = [], yy = a.yaw[x.s - 2], pp = a.pitch[x.s - 2]; if (x.vDavce) return o; for (let i = Math.max(0, x.s - 100, x.split != null ? x.s - Math.round(x.split / a.dt) + 14 : 0); i <= x.s - 2; i++) if (!a.maska[i]) o.push([(a.yaw[i] - yy) * k, (a.pitch[i] - pp) * k, i >= x.s - 10]); pts.push(...o); return o; });
+  let m = 10; pts.forEach(p => { m = Math.max(m, Math.abs(p[0]), Math.abs(p[1])); }); m = Math.min(m * 1.15, 2000);
+  const W = 300, H = 220, sc = (H / 2 - 12) / m, X = v => W / 2 + v * sc, Yy = v => H / 2 - v * sc;
+  const kroky = [5, 10, 25, 50, 100, 250, 500, 1000], kr = kroky.find(v => v * 4 >= m) || 1000;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:420px;display:block" role="img" aria-label="Stopa míření">`;
+  for (let i = 1; i <= 4; i++) svg += `<circle cx="${X(0)}" cy="${Yy(0)}" r="${i * kr * sc}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+  svg += `<text x="${X(0) + kr * sc + 3}" y="${Yy(0) - 3}" font-size="10" fill="var(--muted)">${kr} mm</text>`;
+  tr.forEach((o, j) => { if (o.length < 2) return; const pre = o.filter(p => !p[2]), last = o.filter(p => p[2]);
+    const path = arr => arr.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Yy(p[1]).toFixed(1)).join('');
+    svg += `<path d="${path(pre)}" fill="none" stroke="var(--pre)" stroke-width="1.4" opacity="${0.35 + 0.65 / a.rany.length}"/>`;
+    if (last.length > 1) svg += `<path d="${path([pre[pre.length - 1] || last[0], ...last])}" fill="none" stroke="var(--${a.rany[j].cC === 'ok' || a.rany[j].cC === 'fg' ? 'tr' : a.rany[j].cC})" stroke-width="2.4"/>`;
+    const e = o[o.length - 1]; svg += `<circle cx="${X(e[0])}" cy="${Yy(e[1])}" r="4.5" fill="var(--post)"/><text x="${X(e[0]) + 6}" y="${Yy(e[1]) + 4}" font-size="11" fill="var(--fg)">${j + 1}</text>`; });
+  return svg + '</svg>';
+}
+function cardKul(o, a) {
+  const time = o.unix ? new Date(o.unix * 1000).toLocaleTimeString('cs-CZ') : '', P = a.P, R = a.rany;
+  const cukMax = R.filter(x => x.cuk).sort((x, y) => y.cuk.m - x.cuk.m)[0];
+  const parts = [
+    ['Chvění', { c: a.chvAvg == null ? 'fg' : a.chvAvg >= P.chv[1] ? 'bad' : a.chvAvg >= P.chv[0] ? 'warn' : 'ok', b: a.chvAvg == null ? '–' : `±${cz(a.chvAvg * P.dist, 0)} mm`, s: `poslední 1 s, na ${P.dist} m` }],
+    ['Cuknutí', cukMax ? { c: cukMax.cC, b: cukMax.cC === 'ok' ? 'bez cuknutí' : cukMax.smer, s: `${cz(cukMax.cuk.m, 1)} mrad = ${cz(cukMax.cuk.m * P.dist / 10, 1)} cm na ${P.dist} m` } : { c: 'fg', b: '–', s: 'v dávce / krátké míření' }],
+    a.S.length > 1 && a.splits.length ? ['Split', { c: 'fg', b: `${cz(Math.min(...a.splits))}–${cz(Math.max(...a.splits))} s`, s: 'mezi ranami' }]
+      : ['Návrat', { c: 'fg', b: a.navr != null ? `${cz(a.navr)} s` : '–', s: 'ústí v klidu po rázu' }]];
+  const trio = `<div class="trio">${parts.map(([h, p]) => `<div class="mini" style="--c:${css(p.c)}"><div class="h"><i></i>${h}</div><b>${p.b}</b><span>${p.s}</span></div>`).join('')}</div>`;
+  const rows = R.map((x, i) => `<tr><td>${i + 1}</td><td>${x.split != null ? cz(x.split) + ' s' : '–'}</td><td>${x.mireni == null ? 'dávka' : (x.zOkna ? '> ' : '') + cz(x.mireni, 1) + ' s'}</td>
+    <td style="--c:${css(x.chC)}">${x.mm != null ? `<i></i>±${cz(x.mm, 0)} mm` : '–'}</td><td style="--c:${css(x.cC)}">${x.cuk ? `<i></i>${cz(x.cuk.m, 1)} mrad ${x.smer}` : '–'}</td><td>${x.navrat != null ? cz(x.navrat) + ' s' : '–'}</td></tr>`).join('');
+  const dav = a.davky.length ? `<div class="chips">${a.davky.map(d => `<span class="chip" style="--c:${css('fg')}"><i></i>dávka ${d.n} ran · ${d.kadence || '?'} ran/min · ${cz(d.cas, 2)} s · zdvih ${cz(Math.abs(d.zdvih) * P.dist / 10, 0)} cm na ${P.dist} m</span>`).join('')}</div>` : '';
+  return `<section class="card">
+    <div class="chead"><span class="st">${a.S.length > 1 ? 'Série' : 'Rána'} · ${esc(P.n)}</span><span class="meta">${a.S.length} ${a.S.length === 1 ? 'rána' : a.S.length < 5 ? 'rány' : 'ran'}${time ? ' · ' + time : ''}</span></div>
+    <div class="verdict" style="--c:${css(a.v.c)}"><i class="lamp"></i><div><b>${a.v.t}</b><span>${a.v.s}</span></div><div class="num">${a.num.v}<small>${a.num.l}</small></div></div>
+    ${trio}
+    <div><p class="lbl">Míření poslední sekundu před každou ranou, vystředěno na okamžik rány (pohled od střelce, ${P.dist} m) – modře chvění, barevně posledních 90 ms</p>${kulTrace(a)}</div>
+    ${dav}
+    <div class="ktw"><table class="ktab"><thead><tr><th>#</th><th>Split</th><th>Míření</th><th>Chvění</th><th>Cuknutí</th><th>Návrat</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <details><summary>Co se měří</summary><p class="explain">Chvění = jak moc se ústí pohybuje poslední sekundu před ranou (bez pomalého driftu). Cuknutí = pohyb ústí v posledních 90 ms proti předchozímu trendu – typicky stisk „škubnutím“ nebo předvídání rázu (dolů = tlačíš proti rázu). Návrat = kdy je zbraň po rázu zase v klidu. Míření = od posledního hrubého pohybu. Úhly ze spouště na zbrani: 1 mrad = 1 cm na 10 m. Zásah ani polohu rány na terči spoušť nezná. Osa hlavně ${a.osa.auto ? 'zjištěna z rázu' : 'pevná'}.</p></details>
+  </section>`;
+}
+function roundSummaryKul(items, prog) {
+  const P = AN.PROGS[prog], R = items.flatMap(x => x.a.rany), avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const chv = R.map(x => x.mm).filter(v => v != null), cuk = R.filter(x => x.cC === 'bad' || x.cC === 'warn');
+  const sm = {}; cuk.forEach(x => { sm[x.smer] = (sm[x.smer] || 0) + 1; }); const top = Object.entries(sm).sort((a, b) => b[1] - a[1])[0];
+  const spl = items.flatMap(x => x.a.splits), nav = R.map(x => x.navrat).filter(v => v != null), mir = R.filter(x => !x.zOkna && !x.vDavce).map(x => x.mireni);
+  const prvni = items.map(x => x.a.chvAvg).filter(v => v != null);
+  const facts = [[`${R.length}`, `${R.length === 1 ? 'rána' : R.length < 5 ? 'rány' : 'ran'} v ${items.length} ${items.length === 1 ? 'záznamu' : 'záznamech'}`, 'fg']];
+  if (chv.length) facts.push([`±${cz(avg(chv), 0)} mm`, `průměrné chvění na ${P.dist} m (nejlépe ±${cz(Math.min(...chv), 0)}, nejhůř ±${cz(Math.max(...chv), 0)})`, avg(chv) / P.dist >= P.chv[1] ? 'bad' : avg(chv) / P.dist >= P.chv[0] ? 'warn' : 'ok']);
+  const zCuk = R.filter(x => x.cuk).length;
+  if (zCuk) facts.push([`${cuk.length}/${zCuk}`, `ran s cuknutím${top ? ' – nejčastěji ' + top[0] : ''}`, cuk.length ? (cuk.length / zCuk > 0.3 ? 'bad' : 'warn') : 'ok']);
+  if (mir.length) facts.push([`${cz(avg(mir), 1)} s`, 'průměrná doba míření', 'fg']);
+  if (spl.length) facts.push([`${cz(avg(spl))} s`, `průměrný split (nejrychleji ${cz(Math.min(...spl))})`, 'fg']);
+  if (nav.length) facts.push([`${cz(avg(nav))} s`, 'průměrný návrat po rázu', 'fg']);
+  if (prvni.length >= 6) { const f = avg(prvni.slice(0, 3)), l = avg(prvni.slice(-3)), d = Math.round((l / f - 1) * 100); facts.push([`${d > 0 ? '+' : ''}${d} %`, 'chvění na konci oproti začátku (únava)', d > 25 ? 'warn' : 'fg']); }
+  const dav = items.flatMap(x => x.a.davky);
+  if (dav.length) facts.push([`${dav.length}`, `${dav.length === 1 ? 'dávka' : 'dávek'} · průměrně ${Math.round(avg(dav.map(d => d.n)))} ran, ${Math.round(avg(dav.map(d => d.kadence || 0)))} ran/min`, 'fg']);
+  const tip = top && cuk.length / Math.max(1, zCuk) > 0.3 ? ({ 'dolů': 'Cukání dolů = předvídáš ránu a tlačíš proti rázu. Nácvik naprázdno (suchý trénink) s mincí na hlavni.', 'dolů vlevo': 'Dolů vlevo (pravák) = stisk celou rukou. Prst jen článkem, ostatní prsty v klidu.', 'dolů vpravo': 'Dolů vpravo (pravák) = málo prstu na spoušti nebo tlak palcem.', 'vlevo': 'Vlevo (pravák) = moc prstu na spoušti – táhne rám.', 'vpravo': 'Vpravo (pravák) = málo prstu na spoušti.', 'nahoru': 'Nahoru = „vyskakuješ“ před ranou nebo povoluješ úchop.' }[top[0]] || '') : '';
+  return `<section class="card"><div><p class="lbl">Souhrn položky · ${esc(P.n)}</p><ul class="facts">${facts.map(f => `<li><span class="big" style="color:${css(f[2])}">${f[0]}</span><span>${f[1]}</span></li>`).join('')}</ul>${tip ? `<p class="explain" style="margin-top:8px"><b>Tip:</b> ${tip}</p>` : ''}</div></section>`;
+}
 function roundSummary(items, prog) {
   const P = AN.PROGS[prog] || AN.PROGS[0];
   const marked = items.filter(x => x.o.hits.length && x.o.hits.some(h => h != null));
@@ -1535,6 +1701,7 @@ async function render() {
     const list = groups.get(g).sort((a, b) => a.krok - b.krok || a.up - b.up), prog = list[0].program, P = AN.PROGS[prog] || AN.PROGS[0];
     const items = [];
     for (const o of list) { try { const r = AN.parse(o.bytes instanceof Uint8Array ? o.bytes : new Uint8Array(o.bytes));
+        if ((AN.PROGS[o.program] || {}).kul) { items.push({ o, a: AN.analyzeKul(r, { osa }), st: null }); continue; }
         const st = stepInfo(o, offs[g]); const a = AN.analyze(r, { osa, casOd, trap: !!(AN.PROGS[o.program] || {}).trap, druh: druhPro(o, st, r.h.nRan) }); items.push({ o, a, st }); }
       catch (e) { log('! záznam ' + o.key + ': ' + e.message); } }
     const d = list[0].unix ? new Date(list[0].unix * 1000).toLocaleDateString('cs-CZ') : '';
@@ -1543,7 +1710,7 @@ async function render() {
     html += `<div class="round"><div class="rhead"><h2>${esc(nazev)}${spo ? `<span class="sptag">${esc(spo)}</span>` : ''}</h2>
       <div class="ract">${P.seq ? `<span class="shift">posunout pořadí <button class="btn" data-shift="${esc(g)}" data-d="-1">−1</button><button class="btn" data-shift="${esc(g)}" data-d="1">+1</button></span>` : ''}
       <button class="btn" data-share="${esc(g)}">Poslat</button><button class="btn danger" data-delg="${esc(g)}">Smazat</button></div></div>
-      ${roundSummary(items, prog)}<div class="cards">${items.slice().reverse().map(x => card(x.o, x.a, x.st)).join('')}</div></div>`;
+      ${P.kul ? roundSummaryKul(items, prog) : roundSummary(items, prog)}<div class="cards">${items.slice().reverse().map(x => x.a.kul ? cardKul(x.o, x.a) : card(x.o, x.a, x.st)).join('')}</div></div>`;
   }
   $('list').innerHTML = html;
 }
@@ -1607,7 +1774,7 @@ async function nactiVR() { let o = null, hot = []; try { o = JSON.parse(localSto
   try { localStorage.setItem('zaznam-vr-nacteno', JSON.stringify([...H].slice(-2000))); } catch (e) {} return n; }
 function pruvodceHash() { const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
   if (h === 'zaznamy' || h === 'vyhodnoceni') tab('Z'); else if (h === 'nastaveni') tab('N'); else if (h === 'servis') tab('S');
-  const m = h.match(/^program=(\d)$/); if (m) { pruvodceProg = +m[1]; tab('Z'); zMsg('Průvodce: ' + ((AN.PROGS[pruvodceProg] || {}).n || '') + ' – připojte spoušť, program se nastaví sám, pak START.'); showRun(); } }
+  const m = h.match(/^program=(\d+)$/); if (m) { pruvodceProg = +m[1]; tab('Z'); zMsg('Průvodce: ' + ((AN.PROGS[pruvodceProg] || {}).n || '') + ' – připojte spoušť, program se nastaví sám, pak START.'); showRun(); } }
 pruvodceHash(); addEventListener('hashchange', pruvodceHash);
 DB.open().then(async () => { const n = await nactiVR(); demoSync(); render(); if (n) zMsg('Načteno ' + n + ' ran z VR (brokovnice).'); });
 showConn();
