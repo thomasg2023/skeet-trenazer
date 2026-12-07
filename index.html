@@ -151,7 +151,8 @@ dl.ev dd{margin:0;color:var(--muted)}
     <div class="card"><span class="kick">VR</span><h2>Prostředí a kalibrace</h2>
       <p>Krajina, světlo, počasí, čok, kalibrace zbraně a zpoždění spouště se nastavují přímo ve střelnici – jsou u každé zvlášť.</p>
       <div class="links">
-        <a href="brokovnice.html">Brokovnice – nastavení<small>krajina, světlo, čok, kalibrace průhledem, korekce</small></a>
+        <a href="brokovnice.html">Seřízení brokovnice (Quest 3)<small>Moje zbraně · Seřídit zbraň: zalícování a doladění páčkami, aby virtuální hlaveň ležela na skutečné</small></a>
+        <a href="brokovnice.html">Brokovnice – nastavení<small>krajina, světlo, čok, korekce na tabuli</small></a>
         <a href="kulove.html">Pistole a puška – nastavení<small>prostředí, denní doba, psychický tlak, ruka, postavy</small></a>
       </div></div>
     <div class="card"><span class="kick">3D tisk</span><h2>Krabička a držáky</h2>
@@ -276,6 +277,7 @@ function render(){
     url=(V.zbran==='brok'?'brokovnice.html#':'kulove.html#')+V.disc;
     $('goSum').textContent='Doma ve VR · '+f.d.n;
     if(V.vstup==='spoust'){ tips.push('Spoušť v režimu DOMA (HOME) a spárovaná s Questem jako klávesnice.'); tips.push('Ovladač Questu je v držáku na zbrani – určuje míření.'); }
+    if(V.zbran==='brok') tips.push('Skutečná brokovnice: vybitá, zatravovací náboje. Napoprvé nebo po sundání ovladače: „Seřídit zbraň“ na stránce brokovnic.');
     else tips.push('Střílíš spouští ovladače Questu – ovladač v držáku na zbrani.');
     tips.push('Otevři odkaz v prohlížeči v Questu a dej „Vstoupit do VR“.');
     tips.push(V.zbran==='brok'?'Rány z VR se samy objeví v Vyhodnocení → Rozbor pohybu.':'Výsledek a rozbor ran uvidíš po položce, pokus se zapíše do deníku.');
