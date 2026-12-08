@@ -7,6 +7,7 @@
     piezo_na_GND_misto_D0: ['warn', 'Piezo je na GND místo na D0. Pípá to, ale podle zapojení 2 patří minus pieza na D0.'],
     'piezo_na_D0_(zapojeni_2?)': ['warn', 'Piezo je na D0 – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
     'spojene_piny_D4-D5_nebo_D7-D8_(zapojeni_2?)': ['warn', 'Piny D4–D5 nebo D7–D8 jsou spojené – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
+    zapojeni_odhadnuto: ['warn', 'Zapojení se při startu nedalo poznat (vypínač vypnutý, piezo nenalezeno) – použito naposledy zjištěné. Zapni vypínač a dej „Změřit znovu“.'],
     piezo_nenalezeno: ['warn', 'Piezo nenalezeno – není připojené, má utržený drát, nebo je to aktivní bzučák (ten se takhle změřit nedá).'],
   };
   function text(kod) {
