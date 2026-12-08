@@ -1110,8 +1110,9 @@ let port = null, pw = null, pr = null, kabelOdpojeno = false;
 const kabel = () => !!(port && pw);
 // výpisy, které spoušť po kabelu posílá sama (stav každých pár sekund) – nejsou to odpovědi na příkazy
 const SUM = /^(B \d+\.\d+ -?\d+|D [\d.]+ -?\d+|Skeet .*(BLE spojeni|pripraven)|Akcelerometr|Mikrofon|\? neznamy prikaz: $)/;
+let posledniBatV = null;
 function onLine(l) {
-  if (l.startsWith('B ') && window.HWPANEL) HWPANEL.bat($('hwBat'), l);   // napětí baterky do Servisu (i z pravidelných výpisů)
+  if (l.startsWith('B ')) { const v = parseFloat(l.split(/\s+/)[1]); if (v > 0) { const zm = posledniBatV !== v.toFixed(2); posledniBatV = v.toFixed(2); if (zm && stav) showConn(); } if (window.HWPANEL) HWPANEL.bat($('hwBat'), l); }   // napětí baterky do Servisu (i z pravidelných výpisů)
   if (kabel() && SUM.test(l)) return;
   if (!l.startsWith('r ')) log('← ' + l);
   listeners.slice().forEach(f => f(l));
@@ -1260,7 +1261,7 @@ function showConn() {
   else { ['poklep', 'poklepG', 'poklepMax'].forEach(id => $(id).disabled = true); $('poklepMsg').textContent = 'Poklepání umí až firmware 13.'; }
   if (document.activeElement !== $('usin')) { if (stav.usin != null) { $('usin').value = stav.usin; $('usin').disabled = false; } else $('usin').disabled = true; }
   if (document.activeElement !== $('nab')) { if (stav.nab) { $('nab').value = stav.nab; $('nab').disabled = false; } else { $('nab').disabled = true; $('nabMsg').textContent = 'Starý firmware ve spoušti – přepínač nabíjení funguje až s novým.'; } }
-  $('connTxt').innerHTML = `<b>${kabel() ? esc((stav.jmeno || 'Spoušť').replace(/_/g, ' ')) + ' · kabel USB' : esc(dev.name || 'Spoušť')} · fw ${esc(stav.verze || '?')}${+stav.verze < 9 ? ' <span style="color:var(--bad)">(starý – nahrajte nový)</span>' : ''} · ${rez}${+stav.zaznam ? ' · ' + pr : ''}</b><br>baterka ${+stav.bat < 0 ? '–' : stav.bat + ' %'} · záznamů ${stav.zaznamu}/${stav.kapacita} (${stav.pamet === 'QSPI' ? 'paměť desky' : stav.pamet === 'RAM' ? `<b style="color:var(--bad)">paměťový čip nenaběhl, jen 3 poslední záznamy v RAM (čip ${stav.flash || '?'}, sr2 ${stav.sr2 || '?'}, test ${stav.test ?? '?'})</b>` : stav.pamet}) · položka ${stav.polozka}, krok ${stav.krok}${stav.imu === '0' ? ' · <b style="color:var(--bad)">akcelerometr nenalezen</b>' : ''}`;
+  $('connTxt').innerHTML = `<b>${kabel() ? esc((stav.jmeno || 'Spoušť').replace(/_/g, ' ')) + ' · kabel USB' : esc(dev.name || 'Spoušť')} · fw ${esc(stav.verze || '?')}${+stav.verze < 9 ? ' <span style="color:var(--bad)">(starý – nahrajte nový)</span>' : ''} · ${rez}${+stav.zaznam ? ' · ' + pr : ''}</b><br>baterka ${+stav.bat < 0 ? '–' : stav.bat + ' %'}${(stav.batv || posledniBatV) ? ' (' + String(stav.batv || posledniBatV).replace('.', ',') + ' V)' : ''} · záznamů ${stav.zaznamu}/${stav.kapacita} (${stav.pamet === 'QSPI' ? 'paměť desky' : stav.pamet === 'RAM' ? `<b style="color:var(--bad)">paměťový čip nenaběhl, jen 3 poslední záznamy v RAM (čip ${stav.flash || '?'}, sr2 ${stav.sr2 || '?'}, test ${stav.test ?? '?'})</b>` : stav.pamet}) · položka ${stav.polozka}, krok ${stav.krok}${stav.imu === '0' ? ' · <b style="color:var(--bad)">akcelerometr nenalezen</b>' : ''}`;
 }
 
 /* ---------- připojení kabelem ---------- */
