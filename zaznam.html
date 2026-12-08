@@ -151,7 +151,7 @@ fieldset:disabled{opacity:.5}
 <body>
 
 <div class="wrap">
-  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.07-2</small></h1>
+  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.08-1</small></h1>
     <div style="display:flex;gap:8px;align-items:center"><select id="langSel" aria-label="Jazyk / Language"><option value="cs">CZ</option><option value="en">GB</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
     <a href="index.html" target="_blank" rel="noopener" title="Otevře se v nové kartě – spoušť zůstane připojená tady" class="btn" id="simLink" style="text-decoration:none;padding:6px 10px">🎯 Simulátor</a><div class="tabs" role="group" aria-label="Záložky"><button id="tZ" aria-pressed="true">Záznamy</button><button id="tN" aria-pressed="false">Nastavení</button><button id="tS" aria-pressed="false">Servis</button></div></div></div>
   <div class="conn"><span class="dot" id="dot"></span><div class="txt" id="connTxt"><b>Spoušť nepřipojena</b></div>
@@ -279,7 +279,7 @@ fieldset:disabled{opacity:.5}
         <button class="btn danger" id="clearApp">Smazat všechny záznamy v aplikaci</button>
       </div>
       <div class="card fs">
-        <p class="explain">Verze aplikace: <b>2026.12.07-2</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
+        <p class="explain">Verze aplikace: <b>2026.12.08-1</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
         <h2>Komunikace</h2>
         <div class="log" id="log"></div>
       </div>
@@ -287,6 +287,9 @@ fieldset:disabled{opacity:.5}
   </section>
   <section id="pS" hidden>
     <div class="form"><div class="card fs">
+      <h2>Co spoušť vidí</h2>
+      <div class="hw-box" id="hwBox"><p class="explain" style="margin:0">Po připojení se tu ukáže, co má spoušť na pinech (firmware 34+): piezo, tlačítko, vypínač, spínač pod spouští. Zmáčkni tlačítko nebo přepni vypínač – stav se hned změní. Špatné zapojení uvidíš červeně.</p></div>
+      <div class="inl" style="flex-wrap:wrap;gap:6px;margin:8px 0 16px"><button class="btn sCmd" data-c="diag znovu">Změřit znovu</button><button class="btn sCmd" data-c="zapojeni auto">Zapojení automaticky</button><button class="btn sCmd" data-c="zapojeni 2">Vynutit zapojení 2</button><button class="btn sCmd" data-c="zapojeni 1">Vynutit zapojení 1</button></div>
       <h2>Servis spouště</h2>
       <p class="explain">Příkazy jdou přes právě připojenou spoušť (Bluetooth i kabel) – není potřeba se odpojovat. Graf a kalibrace prahů je na samostatné stránce <a href="servis.html" target="_blank">Servis (kabel USB)</a> – tam se ale spoušť připojuje znovu, tady ji nejdřív odpojte.</p>
       <div class="inl" style="flex-wrap:wrap;gap:6px">
@@ -1047,6 +1050,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('zaznam-lang', l); } 
   trTree(document.body); }
 
 </script>
+<script src="hwpanel.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -1109,6 +1113,7 @@ function onLine(l) {
   if (kabel() && SUM.test(l)) return;
   if (!l.startsWith('r ')) log('← ' + l);
   listeners.slice().forEach(f => f(l));
+  if (l.startsWith('H ') && window.HWPANEL) HWPANEL.render($('hwBox'), l);
   if (l.startsWith('S ')) { stav = kv(l); showConn(); }
   else if (l.startsWith('C ') || l.startsWith('X ')) { Object.assign(cfg, kv(l)); fillForm(); }
   else if (l.startsWith('N ')) { if (stav) { stav.zaznamu = (+stav.zaznamu || 0) + 1; stav.krok = (+stav.krok || 0) + 1; } showConn(); autoFetch(); }
@@ -1138,7 +1143,7 @@ function collect(cmd, endP, idleMs = 5000) {   // pošle příkaz a sbírá řá
 }
 const ask = (cmd, startsWith, ms) => collect(cmd, l => startsWith.some(s => l.startsWith(s)), ms).then(a => a[a.length - 1]);
 
-const VERZE = '2026.12.07-2';
+const VERZE = '2026.12.08-1';
 window.addEventListener('error', e => { try { log('! chyba programu (verze ' + VERZE + '): ' + (e.message || '?')); } catch (_) {} });
 // nejčastější příčina: telefon si pamatuje staré spárování, které spoušť už nezná („Peer removed pairing information“)
 const ZAPOMENOUT = 'Nejčastěji je to staré spárování: v iPhonu Nastavení → Bluetooth → Skeet Trigger → ⓘ → <u>Zapomenout toto zařízení</u> (na Macu Nastavení systému → Bluetooth → ⓘ → Zapomenout). Pak vypněte a zapněte Bluetooth, úplně zavřete Bluefy a dejte znovu Připojit; párování potvrďte. Ve Questu spoušť případně spárujte znovu.';
@@ -1483,7 +1488,8 @@ $('demoBtn').onclick = async () => {
 $('clearApp').onclick = async e => { const b = e.currentTarget;
   if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Opravdu smazat vše v aplikaci?'; return; }
   for (const o of await DB.all()) await DB.del(o.key); delete b.dataset.sure; b.textContent = 'Smazat všechny záznamy v aplikaci'; render(); };
-function tab(z) { const k = z === true ? 'Z' : z === false ? 'N' : z; ['Z', 'N', 'S'].forEach(x => { $('p' + x).hidden = x !== k; $('t' + x).setAttribute('aria-pressed', x === k); }); }
+function tab(z) { const k = z === true ? 'Z' : z === false ? 'N' : z; ['Z', 'N', 'S'].forEach(x => { $('p' + x).hidden = x !== k; $('t' + x).setAttribute('aria-pressed', x === k); }); 
+  if (k === 'S' && connected() && !(stav && stav.bezi === '1')) { try { send('diag'); } catch (e) {} } }
 $('tZ').onclick = () => tab('Z'); $('tN').onclick = () => tab('N'); $('tS').onclick = () => tab('S');
 function sLog(t) { const el = $('sLog'); el.textContent = (el.textContent + t + '\n').slice(-8000); el.scrollTop = 1e9; }
 listeners.push(l => { if (!$('pS').hidden && !l.startsWith('r ') && !l.startsWith('D ')) sLog(new Date().toLocaleTimeString() + ' ← ' + l); });

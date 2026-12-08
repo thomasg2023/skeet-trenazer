@@ -1,0 +1,62 @@
+/* „Co spoušť vidí“ – samokontrola zapojení (firmware 34+, řádek „H …“). Sdílí servis.html a zaznam.html. */
+(function () {
+  const PRE = {
+    smisene_zapojeni: ['bad', 'Zapojení vypadá smíšeně – něco je podle zapojení 1 (společné GND) a něco podle zapojení 2 (dvojice pinů). Zkontroluj dráty podle obrázku.'],
+    vypinac_na_GND_misto_D5: ['warn', 'Vypínač je na GND místo na D5. Funguje to, ale podle zapojení 2 patří krajní nožička na D5.'],
+    tlacitko_na_GND_nebo_stisknute: ['warn', 'Tlačítko bylo při startu sepnuté (nebo je D2 spojené s GND). Pusť ho a dej „Změřit znovu“.'],
+    piezo_na_GND_misto_D0: ['warn', 'Piezo je na GND místo na D0. Pípá to, ale podle zapojení 2 patří minus pieza na D0.'],
+    'piezo_na_D0_(zapojeni_2?)': ['warn', 'Piezo je na D0 – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
+    'spojene_piny_D4-D5_nebo_D7-D8_(zapojeni_2?)': ['warn', 'Piny D4–D5 nebo D7–D8 jsou spojené – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
+    piezo_nenalezeno: ['warn', 'Piezo nenalezeno – není připojené, má utržený drát, nebo je to aktivní bzučák (ten se takhle změřit nedá).'],
+  };
+  function text(kod) {
+    if (PRE[kod]) return PRE[kod];
+    let m = kod.match(/^D(\d+)_na_3V3$/);
+    if (m) return ['bad', `Pin D${m[1]} je spojený s 3V3. ${['0', '3', '5', '8'].includes(m[1]) ? 'V zapojení 2 má dělat „zem“ – deska ho kvůli zkratu nebudí. Nejspíš starý vypínač zapojený na 3V3.' : 'Tam 3V3 nepatří – zkontroluj dráty.'}`];
+    m = kod.match(/^D(\d+)_na_GND$/);
+    if (m) return ['warn', `Pin D${m[1]} je spojený s GND. V zapojení 2 to není potřeba, ale nevadí.`];
+    return ['warn', kod.replace(/_/g, ' ')];
+  }
+  function kv(l) { const o = {}; l.slice(2).trim().split(' ').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i)] = p.slice(i + 1); }); return o; }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function chip(c, t) { return `<span class="hw-chip hw-${c}">${esc(t)}</span>`; }
+  function render(el, line) {
+    const o = kv(line), z2 = o.zap === '2';
+    const piezoOk = o.piezo && o.piezo !== 'nic', piezoSpr = piezoOk && o.piezo === (z2 ? 'D1-D0' : 'D1-GND');
+    const rows = [
+      ['Piezo', z2 ? 'D1 (+) a D0 (−)' : 'D1 (+) a GND',
+        piezoOk ? chip(piezoSpr ? 'ok' : 'warn', 'nalezeno ' + o.piezo.replace('-', '–')) : chip('warn', 'nenalezeno'),
+        piezoOk ? '' : 'Změřeno při startu podle kapacity pieza.'],
+      ['Tlačítko', z2 ? 'D2 a D3' : 'D2 a GND',
+        o.tl === 'stisknuto' ? chip('ok', 'STISKNUTO ✓') : chip('idle', 'volné'),
+        o.tl === 'stisknuto' ? 'Funguje. Pusť ho.' : 'Zmáčkni – tady se musí ukázat STISKNUTO.'],
+      ['Vypínač', z2 ? 'D4 (prostřední) a D5' : 'D3 (GND nebo 3V3)',
+        chip(o.vyp === 'ZAP' ? 'ok' : 'idle', o.vyp === 'ZAP' ? 'ZAPNUTO' : 'VYPNUTO'),
+        `Přepni ho – stav se musí změnit.${o.vyp_typ && o.vyp_typ !== '?' ? ' Zapíná na ' + o.vyp_typ + '.' : ''}`],
+      ['Spínač pod spouští', z2 ? 'D7 a D8 (konektor)' : 'D0 a GND (konektor)',
+        o.sps === 'sepnuto' ? chip('ok', 'SEPNUTO ✓') : chip('idle', o.sps_videl === '1' ? 'volný (už sepnul ✓)' : 'volný'),
+        'Volitelný. Zmáčkni spoušť – musí se ukázat SEPNUTO.'],
+    ];
+    const pre = [].concat((o.chyby || '').split(',').filter(Boolean), (o.upoz || '').split(',').filter(Boolean)).map(text);
+    const piny = (o.start || '').split(';').filter(Boolean).map(x => { const [p, v] = x.split(':'); return `<span class="hw-pin hw-p${v === 'G' ? 'g' : v === 'V' ? 'v' : 'f'}">${p} ${v === 'G' ? 'GND' : v === 'V' ? '3V3' : 'volný'}</span>`; }).join('');
+    el.innerHTML = `
+      <div class="hw-head"><b>Zapojení ${esc(o.zap || '?')}</b> <span>${o.rezim === 'auto' ? 'deska ho poznala sama' : 'nastavené ručně'}</span>
+        ${pre.some(p => p[0] === 'bad') ? chip('bad', 'CHYBA V ZAPOJENÍ') : pre.length ? chip('warn', 'zkontroluj') : chip('ok', 'vše v pořádku')}</div>
+      ${pre.length ? `<ul class="hw-pre">${pre.map(p => `<li class="hw-${p[0]}">${esc(p[1])}</li>`).join('')}</ul>` : ''}
+      <div class="hw-tw"><table class="hw-t"><thead><tr><th>Díl</th><th>Piny</th><th>Stav teď</th><th>Test</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="hw-n">${r[3]}</td></tr>`).join('')}</tbody></table></div>
+      <p class="hw-n">Piny při startu: ${piny || '–'}${o.par ? ' · spojené dvojice: ' + o.par.match(/\d\d/g).map(d => 'D' + d[0] + '–D' + d[1]).join(', ') : ''}</p>`;
+  }
+  const css = `
+  .hw-box{display:flex;flex-direction:column;gap:8px}
+  .hw-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hw-head span{color:var(--muted,#777);font-size:13px}
+  .hw-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .hw-ok{background:#1f9d55;color:#fff}.hw-warn{background:#e8a317;color:#1a1a1a}.hw-bad{background:#d64545;color:#fff}.hw-idle{background:rgba(128,128,128,.22);color:inherit}
+  .hw-pre{margin:0;padding-left:18px;font-size:14px}.hw-pre li.hw-bad{background:none;color:#d64545;font-weight:600}.hw-pre li.hw-warn{background:none;color:inherit}
+  .hw-tw{overflow-x:auto}.hw-t{width:100%;border-collapse:collapse;font-size:14px}.hw-t th,.hw-t td{text-align:left;padding:6px 5px;border-bottom:1px solid rgba(128,128,128,.25);vertical-align:top}
+  .hw-t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#777)}.hw-n{color:var(--muted,#777);font-size:12.5px}
+  .hw-pin{display:inline-block;margin:2px 4px 0 0;padding:1px 6px;border-radius:5px;font:600 11.5px ui-monospace,Menlo,monospace}
+  .hw-pf{background:rgba(128,128,128,.18)}.hw-pg{background:#2c3e50;color:#fff}.hw-pv{background:#d64545;color:#fff}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  window.HWPANEL = { render, kv };
+})();

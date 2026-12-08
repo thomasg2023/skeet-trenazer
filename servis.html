@@ -58,6 +58,17 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
     </div>
   </header>
 
+  <section class="panel" style="margin-bottom:14px">
+    <h2>Co spoušť vidí – kontrola zapojení</h2>
+    <div class="hw-box" id="hwBox"><p class="note" style="margin:0">Po připojení desky se tu ukáže, co má deska na pinech (firmware 34 a novější): piezo, tlačítko, vypínač a spínač pod spouští. Zmáčkni tlačítko nebo přepni vypínač – stav se hned změní. Když je něco zapojené špatně, uvidíš to tady červeně.</p></div>
+    <div class="actions" style="margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="sec qcmd" data-c="diag znovu" disabled>Změřit znovu</button>
+      <button type="button" class="sec qcmd" data-c="zapojeni auto" disabled title="Deska po každém startu sama pozná zapojení 1 nebo 2. Restartuje se.">Zapojení automaticky</button>
+      <button type="button" class="sec qcmd" data-c="zapojeni 2" disabled title="piezo D1–D0, tlačítko D2–D3, vypínač D4–D5, spínač spouště D7–D8. Restartuje se.">Vynutit zapojení 2</button>
+      <button type="button" class="sec qcmd" data-c="zapojeni 1" disabled title="piezo D1–GND, tlačítko D2–GND, vypínač D3, spínač spouště D0–GND. Restartuje se.">Vynutit zapojení 1</button>
+    </div>
+  </section>
+
   <div class="grid">
     <section class="panel">
       <div class="meter"><h2>Ráz – náhlá změna zrychlení</h2><span class="pk" id="pkG">špička –</span></div>
@@ -98,9 +109,7 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
         <button type="button" class="sec qcmd" data-c="info" disabled>Info</button>
         <button type="button" class="sec qcmd" data-c="stream 0" disabled>Zastavit graf</button>
         <button type="button" class="sec qcmd" data-c="piny" disabled>Piny (tlačítko, vypínač, spínač spouště)</button>
-        <button type="button" class="sec qcmd" data-c="zapojeni" disabled>Jaké je zapojení?</button>
-        <button type="button" class="sec qcmd" data-c="zapojeni 2" disabled title="fw 33+: piezo D1–D0, tlačítko D2–D3, vypínač D4–D5, spínač spouště D7–D8. Spoušť se restartuje.">Zapojení 2 (každý díl na svých pinech)</button>
-        <button type="button" class="sec qcmd" data-c="zapojeni 1" disabled title="piezo D1–GND, tlačítko D2–GND, vypínač D3, spínač spouště D0–GND. Spoušť se restartuje.">Zapojení 1 (původní, společné GND)</button>
+        
         <button type="button" class="sec qcmd" data-c="piezo_test" disabled>Test pieza 1–8 kHz</button>
         <button type="button" class="sec qcmd" data-c="piezo_test plynule" disabled>Přeběh 1→8 kHz</button>
       </form>
@@ -109,6 +118,7 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
   </div>
 </div>
 
+<script src="hwpanel.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -145,6 +155,7 @@ function onLine(l){
     if(!ulozCeka) $('cfgSt').textContent='Hodnoty načtené z desky.'; return; }
   if(l.startsWith('OK ulozeno')){ ulozCeka=false; $('cfgSt').textContent='Uloženo do desky ✓'; log('Nastavení uloženo do desky'); return; }
   if(l.startsWith('B ')){ const [,v,pc]=l.split(' '); $('st').innerHTML='<b>Připojeno</b> · baterka '+(+pc<0?'nepřipojena':(+v).toFixed(2).replace('.',',')+' V · '+pc+' %'); return; }
+  if(l.startsWith('H ')&&window.HWPANEL){ HWPANEL.render($('hwBox'),l); return; }
   if(l.startsWith('E VYSTREL')){ shots[N-1]=1; log('Výstřel ('+l.slice(10)+')',true); peakG=0; peakM=0; return; }
   log(l);
 }
@@ -166,7 +177,7 @@ $('conn').onclick=async()=>{
     port=await navigator.serial.requestPort();
     await port.open({baudRate:115200});
     writer=port.writable.getWriter(); $('st').innerHTML='<b>Připojeno</b>'; $('conn').disabled=true; $('save').disabled=false; $('defaults').disabled=false; document.querySelectorAll('#cmdB,.qcmd').forEach(b=>b.disabled=false);
-    log('Deska připojena'); await send('info'); await send('stream 1');
+    log('Deska připojena'); await send('info'); await send('diag'); await send('stream 1');
     const reader=port.readable.pipeThrough(new TextDecoderStream()).getReader();
     while(true){ const {value,done}=await reader.read(); if(done)break; buf+=value; let i; while((i=buf.indexOf('\n'))>=0){ onLine(buf.slice(0,i)); buf=buf.slice(i+1);} }
   }catch(e){ log('Chyba: '+e.message); $('st').textContent='Nepřipojeno'; $('conn').disabled=false; }
