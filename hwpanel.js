@@ -3,7 +3,7 @@
   const PRE = {
     smisene_zapojeni: ['bad', 'Zapojení vypadá smíšeně – něco je podle zapojení 1 (společné GND) a něco podle zapojení 2 (dvojice pinů). Zkontroluj dráty podle obrázku.'],
     vypinac_na_GND_misto_D5: ['warn', 'Vypínač je na GND místo na D5. Funguje to, ale podle zapojení 2 patří krajní nožička na D5.'],
-    tlacitko_na_GND_nebo_stisknute: ['warn', 'Tlačítko bylo při startu sepnuté (nebo je D2 spojené s GND). Pusť ho a dej „Změřit znovu“.'],
+    tlacitko_na_GND_nebo_stisknute: ['warn', 'Tlačítko bylo při startu sepnuté (nebo je jeho pin spojený s GND). Pusť ho a dej „Změřit znovu“.'],
     piezo_na_GND_misto_D0: ['warn', 'Piezo je na GND místo na D0. Pípá to, ale podle zapojení 2 patří minus pieza na D0.'],
     'piezo_na_D0_(zapojeni_2?)': ['warn', 'Piezo je na D0 – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
     'spojene_piny_D4-D5_nebo_D7-D8_(zapojeni_2?)': ['warn', 'Piny D4–D5 nebo D7–D8 jsou spojené – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
@@ -13,7 +13,7 @@
   function text(kod) {
     if (PRE[kod]) return PRE[kod];
     let m = kod.match(/^D(\d+)_na_3V3$/);
-    if (m) return ['bad', `Pin D${m[1]} je spojený s 3V3. ${['0', '3', '5', '8'].includes(m[1]) ? 'V zapojení 2 má dělat „zem“ – deska ho kvůli zkratu nebudí. Nejspíš starý vypínač zapojený na 3V3.' : 'Tam 3V3 nepatří – zkontroluj dráty.'}`];
+    if (m) return ['bad', `Pin D${m[1]} je spojený s 3V3. ${['0', '5', '8', '10'].includes(m[1]) ? 'V zapojení 2 má dělat „zem“ – deska ho kvůli zkratu nebudí. Nejspíš starý vypínač zapojený na 3V3.' : 'Tam 3V3 nepatří – zkontroluj dráty.'}`];
     m = kod.match(/^D(\d+)_na_GND$/);
     if (m) return ['warn', `Pin D${m[1]} je spojený s GND. V zapojení 2 to není potřeba, ale nevadí.`];
     return ['warn', kod.replace(/_/g, ' ')];
@@ -28,7 +28,7 @@
       ['Piezo', z2 ? 'D1 (+) a D0 (−)' : 'D1 (+) a GND',
         piezoOk ? chip(piezoSpr ? 'ok' : 'warn', 'nalezeno ' + o.piezo.replace('-', '–')) : chip('warn', 'nenalezeno'),
         piezoOk ? '' : 'Změřeno při startu podle kapacity pieza.'],
-      ['Tlačítko', z2 ? 'D2 a D3' : 'D2 a GND',
+      ['Tlačítko', z2 ? 'D9 a D10' : 'D2 a GND',
         o.tl === 'stisknuto' ? chip('ok', 'STISKNUTO ✓') : chip('idle', 'volné'),
         o.tl === 'stisknuto' ? 'Funguje. Pusť ho.' : 'Zmáčkni – tady se musí ukázat STISKNUTO.'],
       ['Vypínač', z2 ? 'D4 (prostřední) a D5' : 'D3 (GND nebo 3V3)',
@@ -46,7 +46,7 @@
       ${pre.length ? `<ul class="hw-pre">${pre.map(p => `<li class="hw-${p[0]}">${esc(p[1])}</li>`).join('')}</ul>` : ''}
       <div class="hw-tw"><table class="hw-t"><thead><tr><th>Díl</th><th>Piny</th><th>Stav teď</th><th>Test</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="hw-n">${r[3]}</td></tr>`).join('')}</tbody></table></div>
-      <p class="hw-n">Piny při startu: ${piny || '–'}${o.par ? ' · spojené dvojice: ' + o.par.match(/\d\d/g).map(d => 'D' + d[0] + '–D' + d[1]).join(', ') : ''}</p>`;
+      <p class="hw-n">Piny při startu: ${piny || '–'}${o.par ? ' · spojené dvojice: ' + (o.par.match(/9A|\d\d/g) || []).map(d => d === '9A' ? 'D9–D10' : 'D' + d[0] + '–D' + d[1]).join(', ') : ''}</p>`;
   }
   const css = `
   .hw-box{display:flex;flex-direction:column;gap:8px}
