@@ -60,9 +60,11 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
 
   <section class="panel" style="margin-bottom:14px">
     <h2>Co spoušť vidí – kontrola zapojení</h2>
+    <p id="hwBat" style="margin:0 0 8px">Baterka: – (ukáže se po připojení)</p>
     <div class="hw-box" id="hwBox"><p class="note" style="margin:0">Po připojení desky se tu ukáže, co má deska na pinech (firmware 34 a novější): piezo, tlačítko, vypínač a spínač pod spouští. Zmáčkni tlačítko nebo přepni vypínač – stav se hned změní. Když je něco zapojené špatně, uvidíš to tady červeně.</p></div>
     <div class="actions" style="margin-top:8px;flex-wrap:wrap">
       <button type="button" class="sec qcmd" data-c="diag znovu" disabled>Změřit znovu</button>
+      <button type="button" class="sec qcmd" data-c="baterka" disabled>Změřit baterku</button>
       <button type="button" class="sec qcmd" data-c="zapojeni auto" disabled title="Deska po každém startu sama pozná zapojení 1 nebo 2. Restartuje se.">Zapojení automaticky</button>
       <button type="button" class="sec qcmd" data-c="zapojeni 2" disabled title="piezo D1–D0, tlačítko D9–D10, vypínač D4–D5, spínač spouště D7–D8. Restartuje se.">Vynutit zapojení 2</button>
       <button type="button" class="sec qcmd" data-c="zapojeni 1" disabled title="piezo D1–GND, tlačítko D2–GND, vypínač D3, spínač spouště D0–GND. Restartuje se.">Vynutit zapojení 1</button>
@@ -118,7 +120,7 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
   </div>
 </div>
 
-<script src="hwpanel.js?v=40"></script>
+<script src="hwpanel.js?v=42"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -154,6 +156,7 @@ function onLine(l){
   if(l.startsWith('C ')){ l.slice(2).split(' ').forEach(kv=>{const [k,v]=kv.split('='); cfg[k]=+v;}); fill(); $('fs').disabled=false;
     if(!ulozCeka) $('cfgSt').textContent='Hodnoty načtené z desky.'; return; }
   if(l.startsWith('OK ulozeno')){ ulozCeka=false; $('cfgSt').textContent='Uloženo do desky ✓'; log('Nastavení uloženo do desky'); return; }
+  if(l.startsWith('B ')&&window.HWPANEL) HWPANEL.bat($('hwBat'),l);
   if(l.startsWith('B ')){ const [,v,pc]=l.split(' '); $('st').innerHTML='<b>Připojeno</b> · baterka '+(+pc<0?'nepřipojena':(+v).toFixed(2).replace('.',',')+' V · '+pc+' %'); return; }
   if(l.startsWith('H ')&&window.HWPANEL){ HWPANEL.render($('hwBox'),l); return; }
   if(l.startsWith('E VYSTREL')){ shots[N-1]=1; log('Výstřel ('+l.slice(10)+')',true); peakG=0; peakM=0; return; }

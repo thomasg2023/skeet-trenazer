@@ -288,8 +288,9 @@ fieldset:disabled{opacity:.5}
   <section id="pS" hidden>
     <div class="form"><div class="card fs">
       <h2>Co spoušť vidí</h2>
+      <p id="hwBat" class="explain" style="margin:0 0 8px">Baterka: – (ukáže se po připojení)</p>
       <div class="hw-box" id="hwBox"><p class="explain" style="margin:0">Po připojení se tu ukáže, co má spoušť na pinech (firmware 34+): piezo, tlačítko, vypínač, spínač pod spouští. Zmáčkni tlačítko nebo přepni vypínač – stav se hned změní. Špatné zapojení uvidíš červeně.</p></div>
-      <div class="inl" style="flex-wrap:wrap;gap:6px;margin:8px 0 16px"><button class="btn sCmd" data-c="diag znovu">Změřit znovu</button><button class="btn sCmd" data-c="zapojeni auto">Zapojení automaticky</button><button class="btn sCmd" data-c="zapojeni 2">Vynutit zapojení 2</button><button class="btn sCmd" data-c="zapojeni 1">Vynutit zapojení 1</button></div>
+      <div class="inl" style="flex-wrap:wrap;gap:6px;margin:8px 0 16px"><button class="btn sCmd" data-c="diag znovu">Změřit znovu</button><button class="btn sCmd" data-c="baterka">Změřit baterku</button><button class="btn sCmd" data-c="zapojeni auto">Zapojení automaticky</button><button class="btn sCmd" data-c="zapojeni 2">Vynutit zapojení 2</button><button class="btn sCmd" data-c="zapojeni 1">Vynutit zapojení 1</button></div>
       <h2>Servis spouště</h2>
       <p class="explain">Příkazy jdou přes právě připojenou spoušť (Bluetooth i kabel) – není potřeba se odpojovat. Graf a kalibrace prahů je na samostatné stránce <a href="servis.html" target="_blank">Servis (kabel USB)</a> – tam se ale spoušť připojuje znovu, tady ji nejdřív odpojte.</p>
       <div class="inl" style="flex-wrap:wrap;gap:6px">
@@ -1050,7 +1051,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('zaznam-lang', l); } 
   trTree(document.body); }
 
 </script>
-<script src="hwpanel.js?v=40"></script>
+<script src="hwpanel.js?v=42"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -1110,6 +1111,7 @@ const kabel = () => !!(port && pw);
 // výpisy, které spoušť po kabelu posílá sama (stav každých pár sekund) – nejsou to odpovědi na příkazy
 const SUM = /^(B \d+\.\d+ -?\d+|D [\d.]+ -?\d+|Skeet .*(BLE spojeni|pripraven)|Akcelerometr|Mikrofon|\? neznamy prikaz: $)/;
 function onLine(l) {
+  if (l.startsWith('B ') && window.HWPANEL) HWPANEL.bat($('hwBat'), l);   // napětí baterky do Servisu (i z pravidelných výpisů)
   if (kabel() && SUM.test(l)) return;
   if (!l.startsWith('r ')) log('← ' + l);
   listeners.slice().forEach(f => f(l));

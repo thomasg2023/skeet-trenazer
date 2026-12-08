@@ -59,5 +59,12 @@
   .hw-pin{display:inline-block;margin:2px 4px 0 0;padding:1px 6px;border-radius:5px;font:600 11.5px ui-monospace,Menlo,monospace}
   .hw-pf{background:rgba(128,128,128,.18)}.hw-pg{background:#2c3e50;color:#fff}.hw-pv{background:#d64545;color:#fff}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  window.HWPANEL = { render, kv };
+  // řádek „B 4.05 91 usb=1 nabiji=1“ → napětí baterky (posílá ho spoušť každých 10 s a na příkaz „baterka“)
+  function bat(el, line) { if (!el) return; const p = line.trim().split(/\s+/), v = parseFloat(p[1]), pc = parseInt(p[2]), o = {};
+    p.slice(3).forEach(x => { const i = x.indexOf('='); if (i > 0) o[x.slice(0, i)] = x.slice(i + 1); });
+    const t = isNaN(v) ? '–' : v.toFixed(2).replace('.', ',') + ' V';
+    el.innerHTML = `<b>Baterka:</b> ${t}${pc >= 0 ? ' · ' + pc + ' %' : ' · nepřipojená'}${o.usb === '1' ? ' · USB' : ''}${o.nabiji === '1' ? ' · nabíjí se' : ''}` +
+      (pc >= 0 && pc < 15 ? ' ' + chip('bad', 'slabá') : pc >= 0 && pc < 40 ? ' ' + chip('warn', 'nabít') : '') +
+      ` <span class="hw-n">(${new Date().toLocaleTimeString('cs-CZ')})</span>`; }
+  window.HWPANEL = { render, kv, bat };
 })();
