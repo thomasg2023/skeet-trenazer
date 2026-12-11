@@ -23,9 +23,9 @@
   function chip(c, t) { return `<span class="hw-chip hw-${c}">${esc(t)}</span>`; }
   function render(el, line) {
     const o = kv(line), z2 = o.zap === '2';
-    const piezoOk = o.piezo && o.piezo !== 'nic', piezoSpr = piezoOk && o.piezo === (z2 ? 'D1-D0' : 'D1-GND');
+    const piezoOk = o.piezo && o.piezo !== 'nic', piezoSpr = piezoOk && (z2 ? (o.piezo === 'D1-D0' || o.piezo === 'D2-D3') : o.piezo === 'D1-GND');
     const rows = [
-      ['Piezo', z2 ? 'D1 (+) a D0 (−)' : 'D1 (+) a GND',
+      ['Piezo', z2 ? (o.piezo === 'D2-D3' ? 'D2 (+) a D3 (−)' : 'D1 (+) a D0 (−), nebo D2 a D3') : 'D1 (+) a GND',
         piezoOk ? chip(piezoSpr ? 'ok' : 'warn', 'nalezeno ' + o.piezo.replace('-', '–')) : chip('warn', 'nenalezeno'),
         piezoOk ? '' : 'Změřeno při startu podle kapacity pieza.'],
       ['Tlačítko', z2 ? 'D9 a D10' : 'D2 a GND',
