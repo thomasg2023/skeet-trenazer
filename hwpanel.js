@@ -7,6 +7,7 @@
     piezo_na_GND_misto_D0: ['warn', 'Piezo je na GND místo na D0. Pípá to, ale podle zapojení 2 patří minus pieza na D0.'],
     'piezo_na_D0_(zapojeni_2?)': ['warn', 'Piezo je na D0 – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
     'spojene_piny_D4-D5_nebo_D7-D8_(zapojeni_2?)': ['warn', 'Piny D4–D5 nebo D7–D8 jsou spojené – to je zapojení 2, ale deska jede v zapojení 1. Dej „Zapojení automaticky“.'],
+    zapojeni_ulozeno: ['ok', 'Zapojení deska poznala a uložila – při dalších startech už ho nehádá. Po přepájení dej „Zapojení automaticky“.'],
     zapojeni_odhadnuto: ['warn', 'Zapojení se při startu nedalo poznat (vypínač vypnutý, piezo nenalezeno) – použito naposledy zjištěné. Zapni vypínač a dej „Změřit znovu“.'],
     piezo_nenalezeno: ['warn', 'Piezo nenalezeno – není připojené, má utržený drát, nebo je to aktivní bzučák (ten se takhle změřit nedá).'],
   };
@@ -41,7 +42,7 @@
     const pre = [].concat((o.chyby || '').split(',').filter(Boolean), (o.upoz || '').split(',').filter(Boolean)).map(text);
     const piny = (o.start || '').split(';').filter(Boolean).map(x => { const [p, v] = x.split(':'); return `<span class="hw-pin hw-p${v === 'G' ? 'g' : v === 'V' ? 'v' : 'f'}">${p} ${v === 'G' ? 'GND' : v === 'V' ? '3V3' : 'volný'}</span>`; }).join('');
     el.innerHTML = `
-      <div class="hw-head"><b>Zapojení ${esc(o.zap || '?')}</b> <span>${o.rezim === 'auto' ? 'deska ho poznala sama' : 'nastavené ručně'}</span>
+      <div class="hw-head"><b>Zapojení ${esc(o.zap || '?')}</b> <span>${o.rezim === 'auto' ? 'deska ho poznala sama' : o.rezim === 'ulozeno' ? 'poznané při prvním startu a uložené' : 'nastavené ručně'}</span>
         ${pre.some(p => p[0] === 'bad') ? chip('bad', 'CHYBA V ZAPOJENÍ') : pre.length ? chip('warn', 'zkontroluj') : chip('ok', 'vše v pořádku')}</div>
       ${pre.length ? `<ul class="hw-pre">${pre.map(p => `<li class="hw-${p[0]}">${esc(p[1])}</li>`).join('')}</ul>` : ''}
       <div class="hw-tw"><table class="hw-t"><thead><tr><th>Díl</th><th>Piny</th><th>Stav teď</th><th>Test</th></tr></thead>
