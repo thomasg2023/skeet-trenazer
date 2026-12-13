@@ -69,6 +69,9 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
       <button type="button" class="sec qcmd" data-c="zapojeni 2" disabled title="piezo D1–D0, tlačítko D9–D10, vypínač D4–D5, spínač spouště D7–D8. Restartuje se.">Vynutit zapojení 2</button>
       <button type="button" class="sec qcmd" data-c="zapojeni 1" disabled title="piezo D1–GND, tlačítko D2–GND, vypínač D3, spínač spouště D0–GND. Restartuje se.">Vynutit zapojení 1</button>
     </div>
+    <h3 style="margin:14px 0 6px">Deník – proč spoušť usnula / nastartovala</h3>
+    <div class="actions" style="flex-wrap:wrap"><button type="button" class="sec qcmd" data-c="denik" disabled>Ukázat deník</button><button type="button" class="sec qcmd" data-c="denik smaz" disabled>Smazat deník</button></div>
+    <div class="hw-box" id="denikBox" style="margin-top:8px"><p class="note" style="margin:0">Firmware 46+. Spoušť si pamatuje posledních ~25 uspání a startů – po „mrtvé“ spoušti tu uvidíš, proč usnula a čím se probudila.</p></div>
   </section>
 
   <div class="grid">
@@ -120,7 +123,7 @@ canvas{width:100%;height:150px;display:block;background:var(--chart);border-radi
   </div>
 </div>
 
-<script src="hwpanel.js?v=44"></script>
+<script src="hwpanel.js?v=46"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -159,6 +162,7 @@ function onLine(l){
   if(l.startsWith('B ')&&window.HWPANEL) HWPANEL.bat($('hwBat'),l);
   if(l.startsWith('B ')){ const [,v,pc]=l.split(' '); $('st').innerHTML='<b>Připojeno</b> · baterka '+(+pc<0?'nepřipojena':(+v).toFixed(2).replace('.',',')+' V · '+pc+' %'); return; }
   if(l.startsWith('H ')&&window.HWPANEL){ HWPANEL.render($('hwBox'),l); return; }
+  if(l.startsWith('J ')&&window.HWPANEL&&HWPANEL.denik){ HWPANEL.denik($('denikBox'),l); return; }
   if(l.startsWith('E VYSTREL')){ shots[N-1]=1; log('Výstřel ('+l.slice(10)+')',true); peakG=0; peakM=0; return; }
   log(l);
 }

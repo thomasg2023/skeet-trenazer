@@ -66,5 +66,30 @@
     el.innerHTML = `<b>Baterka:</b> ${t}${pc >= 0 ? ' · ' + pc + ' %' : ' · nepřipojená'}${o.usb === '1' ? ' · USB' : ''}${o.nabiji === '1' ? ' · nabíjí se' : ''}` +
       (pc >= 0 && pc < 15 ? ' ' + chip('bad', 'slabá') : pc >= 0 && pc < 40 ? ' ' + chip('warn', 'nabít') : '') +
       ` <span class="hw-n">(${new Date().toLocaleTimeString('cs-CZ')})</span>`; }
-  window.HWPANEL = { render, kv, bat };
+
+  // v46: deník spouště – proč usnula / proč nastartovala (příkaz „denik“, řádky „J …“)
+  const PIN_P0 = { 2: 'D0', 3: 'D1', 28: 'D2', 29: 'D3', 4: 'D4', 5: 'D5' }, PIN_P1 = { 11: 'D6', 12: 'D7', 13: 'D8', 14: 'D9', 15: 'D10' };
+  function budil(b) { if (!b) return ''; const [a, c] = b.split('/').map(x => parseInt(x, 16) || 0), out = [];
+    for (const k in PIN_P0) if (a & (1 << k)) out.push(PIN_P0[k]); for (const k in PIN_P1) if (c & (1 << k)) out.push(PIN_P1[k]);
+    return out.length ? ' – probudil pin ' + out.join(', ') : ''; }
+  const PROC = { necinnost: 'usnula – dlouho bez pohybu', baterka: 'usnula – slabá baterka', vypinac: 'usnula – vypínač na VYP' };
+  const START = { usb: 'nastartovala – probudilo ji připojení USB', probuzeni: 'nastartovala – probuzena tlačítkem / vypínačem', reset: 'nastartovala – tlačítko RESET',
+    hlidac: 'RESTART HLÍDAČEM – program se zasekl!', zapnuti: 'nastartovala – zapnutí napájení', sw: 'nastartovala – restart programem', zamrznuti: 'RESTART – procesor zamrzl!' };
+  function denikRadek(t) {
+    const o = kv(t), cas = o.t ? (s => s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + ' min ' + s % 60 + ' s' : s + ' s')(parseInt(o.t)) + ' od startu' : '';
+    const [vs, vt] = (o.vyp || '').split('/'), vyp = !o.vyp ? '' : (vt === '1' ? (vs === '1' ? 'ZAP' : 'VYP') : (vs === '0' ? 'ZAP' : 'VYP'));
+    let co = t.split(' ')[0], txt = t, cls = 'ok';
+    if (co === 'USPANI') { const pr = t.split(' ')[1]; txt = PROC[pr] || ('usnula – ' + pr); cls = 'warn'; if (/zruseno/.test(t)) { txt = 'uspání zrušeno – vrátilo se USB, restart'; cls = 'ok'; } }
+    else if (co === 'START') { const d = t.split(' ')[1]; txt = (START[d] || 'nastartovala – ' + d) + budil(o.budil); cls = d === 'hlidac' || d === 'zamrznuti' ? 'bad' : 'ok';
+      if (/SPANEK/.test(t)) { txt += ' → hned zase usnula (vypínač čten jako VYP)'; cls = 'warn'; } }
+    else if (co === 'USB') { txt = /pripojeno/.test(t) ? 'USB připojeno' : 'USB odpojeno (jede z baterky)'; }
+    else if (co === 'hlidac') txt = 'hlídač zapnut (jede bez USB)';
+    const det = [cas, o.bat ? 'baterka ' + (+o.bat).toFixed(2).replace('.', ',') + ' V' : '', o.usb === '1' ? 'USB' : o.usb === '0' ? 'bez USB' : '', vyp ? 'vypínač ' + vyp : '', o.tl === '1' ? 'tlačítko držené' : ''].filter(Boolean).join(' · ');
+    return `<li>${chip(cls, txt)} <span class="hw-n">${det}</span></li>`; }
+  function denik(el, l) { if (!el) return; const t = l.replace(/^J\s*/, '');
+    if (t === 'konec') { el.dataset.sber = ''; if (!el.querySelector('li')) el.innerHTML = '<p class="hw-n">Deník je prázdný.</p>'; return; }
+    if (t === 'smazano') { el.innerHTML = '<p class="hw-n">Deník smazán.</p>'; return; }
+    if (!el.dataset.sber) { el.dataset.sber = '1'; el.innerHTML = '<p class="hw-n">Nejnovější dole. Časy jsou od posledního startu desky.</p><ol class="hw-denik"></ol>'; }
+    if (t === '(prazdny)') return; el.querySelector('ol').insertAdjacentHTML('beforeend', denikRadek(t)); }
+  window.HWPANEL = { render, kv, bat, denik };
 })();

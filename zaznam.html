@@ -291,6 +291,9 @@ fieldset:disabled{opacity:.5}
       <p id="hwBat" class="explain" style="margin:0 0 8px">Baterka: – (ukáže se po připojení)</p>
       <div class="hw-box" id="hwBox"><p class="explain" style="margin:0">Po připojení se tu ukáže, co má spoušť na pinech (firmware 34+): piezo, tlačítko, vypínač, spínač pod spouští. Zmáčkni tlačítko nebo přepni vypínač – stav se hned změní. Špatné zapojení uvidíš červeně.</p></div>
       <div class="inl" style="flex-wrap:wrap;gap:6px;margin:8px 0 16px"><button class="btn sCmd" data-c="diag znovu">Změřit znovu</button><button class="btn sCmd" data-c="baterka">Změřit baterku</button><button class="btn sCmd" data-c="zapojeni auto">Zapojení automaticky</button><button class="btn sCmd" data-c="zapojeni 2">Vynutit zapojení 2</button><button class="btn sCmd" data-c="zapojeni 1">Vynutit zapojení 1</button></div>
+      <h2>Deník – proč usnula / nastartovala</h2>
+      <div class="inl" style="flex-wrap:wrap;gap:6px;margin:0 0 8px"><button class="btn sCmd" data-c="denik">Ukázat deník</button><button class="btn sCmd" data-c="denik smaz">Smazat deník</button></div>
+      <div class="hw-box" id="denikBox" style="margin-bottom:16px"><p class="explain" style="margin:0">Firmware 46+. Spoušť si pamatuje posledních ~25 uspání a startů – po „mrtvé“ spoušti tu uvidíš, proč usnula a čím se probudila.</p></div>
       <h2>Servis spouště</h2>
       <p class="explain">Příkazy jdou přes právě připojenou spoušť (Bluetooth i kabel) – není potřeba se odpojovat. Graf a kalibrace prahů je na samostatné stránce <a href="servis.html" target="_blank">Servis (kabel USB)</a> – tam se ale spoušť připojuje znovu, tady ji nejdřív odpojte.</p>
       <div class="inl" style="flex-wrap:wrap;gap:6px">
@@ -1051,7 +1054,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('zaznam-lang', l); } 
   trTree(document.body); }
 
 </script>
-<script src="hwpanel.js?v=44"></script>
+<script src="hwpanel.js?v=46"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -1117,6 +1120,7 @@ function onLine(l) {
   if (!l.startsWith('r ')) log('← ' + l);
   listeners.slice().forEach(f => f(l));
   if (l.startsWith('H ') && window.HWPANEL) HWPANEL.render($('hwBox'), l);
+  if (l.startsWith('J ') && window.HWPANEL && HWPANEL.denik) HWPANEL.denik($('denikBox'), l);
   if (l.startsWith('S ')) { stav = kv(l); showConn(); }
   else if (l.startsWith('C ') || l.startsWith('X ')) { Object.assign(cfg, kv(l)); fillForm(); }
   else if (l.startsWith('N ')) { if (stav) { stav.zaznamu = (+stav.zaznamu || 0) + 1; stav.krok = (+stav.krok || 0) + 1; } showConn(); autoFetch(); }
