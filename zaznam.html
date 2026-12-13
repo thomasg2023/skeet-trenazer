@@ -151,7 +151,7 @@ fieldset:disabled{opacity:.5}
 <body>
 
 <div class="wrap">
-  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.13-1</small></h1>
+  <div class="bar"><h1>Skeet záznam <small id="verze" style="font-size:12px;font-weight:500;opacity:.6">v2026.12.13-2</small></h1>
     <div style="display:flex;gap:8px;align-items:center"><select id="langSel" aria-label="Jazyk / Language"><option value="cs">CZ</option><option value="en">GB</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select>
     <a href="index.html" target="_blank" rel="noopener" title="Otevře se v nové kartě – spoušť zůstane připojená tady" class="btn" id="simLink" style="text-decoration:none;padding:6px 10px">🎯 Simulátor</a><div class="tabs" role="group" aria-label="Záložky"><button id="tZ" aria-pressed="true">Záznamy</button><button id="tN" aria-pressed="false">Nastavení</button><button id="tS" aria-pressed="false">Servis</button></div></div></div>
   <div class="conn"><span class="dot" id="dot"></span><div class="txt" id="connTxt"><b>Spoušť nepřipojena</b></div>
@@ -279,7 +279,7 @@ fieldset:disabled{opacity:.5}
         <button class="btn danger" id="clearApp">Smazat všechny záznamy v aplikaci</button>
       </div>
       <div class="card fs">
-        <p class="explain">Verze aplikace: <b>2026.12.13-1</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
+        <p class="explain">Verze aplikace: <b>2026.12.13-2</b> · verze firmwaru ve spoušti se ukáže po připojení („fw …“). Při hlášení chyby pošlete obě.</p>
         <h2>Komunikace</h2>
         <div class="log" id="log"></div>
       </div>
@@ -303,7 +303,9 @@ fieldset:disabled{opacity:.5}
       </div>
       <form id="sForm" class="inl" style="margin-top:10px"><input id="sIn" placeholder="příkaz, např. stav" autocomplete="off" style="flex:1;min-width:0"><button class="btn" type="submit">Odeslat</button></form>
       <div class="log" id="sLog" style="margin-top:10px;max-height:340px"></div>
-      <p class="hint">Smazání párů Bluetooth (při potížích s párováním): příkaz <code>smazat_pary</code> – spoušť se restartuje.</p>
+      <h2 style="margin-top:16px">Párování Bluetooth</h2>
+      <p class="explain">Když se spoušť nechce znovu připojit (napoprvé ano, napodruhé ne), smaž páry: spoušť zapomene všechna spárovaná zařízení a restartuje se. Pak ji v telefonu / počítači / Questu v nastavení Bluetooth odeber (Zapomenout) a připoj znovu.</p>
+      <div class="inl" style="flex-wrap:wrap;gap:6px"><button class="btn" id="btnPary" type="button">Smazat páry Bluetooth</button></div>
     </div></div>
   </section>
 </div>
@@ -1150,7 +1152,7 @@ function collect(cmd, endP, idleMs = 5000) {   // pošle příkaz a sbírá řá
 }
 const ask = (cmd, startsWith, ms) => collect(cmd, l => startsWith.some(s => l.startsWith(s)), ms).then(a => a[a.length - 1]);
 
-const VERZE = '2026.12.13-1';
+const VERZE = '2026.12.13-2';
 window.addEventListener('error', e => { try { log('! chyba programu (verze ' + VERZE + '): ' + (e.message || '?')); } catch (_) {} });
 // nejčastější příčina: telefon si pamatuje staré spárování, které spoušť už nezná („Peer removed pairing information“)
 const ZAPOMENOUT = 'Nejčastěji je to staré spárování: v iPhonu Nastavení → Bluetooth → Skeet Trigger → ⓘ → <u>Zapomenout toto zařízení</u> (na Macu Nastavení systému → Bluetooth → ⓘ → Zapomenout). Pak vypněte a zapněte Bluetooth, úplně zavřete Bluefy a dejte znovu Připojit; párování potvrďte. Ve Questu spoušť případně spárujte znovu.';
@@ -1504,6 +1506,11 @@ function sLog(t) { const el = $('sLog'); el.textContent = (el.textContent + t + 
 listeners.push(l => { if (!$('pS').hidden && !l.startsWith('r ') && !l.startsWith('D ')) sLog(new Date().toLocaleTimeString() + ' ← ' + l); });
 function sPrikaz(c) { if (!connected()) { sLog('Nejdřív připojte spoušť (Připojit nahoře).'); return; } sLog(new Date().toLocaleTimeString() + ' → ' + c); send(c); }
 document.querySelectorAll('.sCmd').forEach(b => b.onclick = () => sPrikaz(b.dataset.c));
+{ let parT = 0; $('btnPary').onclick = () => { const b = $('btnPary');   // dvojklik pojistka – omylem se nesmaže
+    if (!connected()) { sLog('Nejdřív připojte spoušť (Připojit nahoře).'); return; }
+    if (Date.now() - parT > 4000) { parT = Date.now(); b.textContent = 'Opravdu smazat? Klikni znovu'; setTimeout(() => { if (Date.now() - parT >= 4000) b.textContent = 'Smazat páry Bluetooth'; }, 4100); return; }
+    parT = 0; b.textContent = 'Smazat páry Bluetooth'; sPrikaz('smazat_pary');
+    sLog('Páry smazány – spoušť se restartuje. Teď ji v telefonu / počítači / Questu odeber (Zapomenout) a dej znovu Připojit.'); }; }
 $('sForm').addEventListener('submit', e => { e.preventDefault(); const c = $('sIn').value.trim(); if (c) { sPrikaz(c); $('sIn').value = ''; } });
 
 /* ---------- kreslení ---------- */
