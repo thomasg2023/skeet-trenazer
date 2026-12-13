@@ -1,4 +1,5 @@
-"""Skeet Trigger – krabička v33: XIAO v gelovém „sendviči“ – pod deskou gelová podložka 1,5 mm (drátky se do ní vmáčknou),
+"""Skeet Trigger – krabička v33b: přítlačné plošky výš – ve výšce plošky nad USB-C (spodek 3,7 mm nad deskou).
+   v33: XIAO v gelovém „sendviči“ – pod deskou gelová podložka 1,5 mm (drátky se do ní vmáčknou),
        krabička o 1,5 mm vyšší; ve víčku přesné lůžko: 4 rohové vodítka kolem desky (jen v rozích, mimo pájecí plošky),
        2 přítlačné plošky na horní gel (vpředu a vzadu, mikrofon uprostřed zůstává volný pod otvory),
        otvor na RESET (vlevo od USB-C) s vodicí trubičkou pro kancelářskou sponku a okénko na LED (vpravo od USB-C).
@@ -219,7 +220,7 @@ for x0, x1 in ((PCB_X0, PCB_X0 + 1.8), (PCB_X0 + PCB_L - 2.2, PCB_X0 + PCB_L + 0
         ya, yb = sorted([sy*(PCB_W/2 + 0.2), sy*(PCB_W/2 + 1.4)])
         lid = lid + box(x0, x1, ya, yb, PCB_Z0 + 0.3, CEIL + 0.1)
 # v33: přítlačné plošky na horní gel – vpředu za USB-C a vzadu; uprostřed (mikrofon pod otvory) volno
-PL_Z = PCB_Z1 + CHIP_H + GEL_TOP - 0.3            # spodek plošky – gel 1,5 se stlačí o 0,3
+PL_Z = PCB_Z1 + USB_H + 0.3                       # v33b: spodek plošek ve stejné výšce jako ploška nad USB-C (12,6) – XIAO má nejvyšší součástky (modul pod plechem) výš, než jsem počítal; horní gel 1,5–2 mm
 for x0, x1 in ((PCB_X0 + 7.6, PCB_X0 + 10.0), (PCB_X0 + 17.0, PCB_X0 + PCB_L - 0.4)):
     lid = lid + box(x0, x1, -5.5, 5.5, PL_Z, CEIL + 0.1)
 for i in range(3):
