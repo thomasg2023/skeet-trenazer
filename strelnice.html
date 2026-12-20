@@ -2525,6 +2525,17 @@ function mkt2(){ // 3) sklad (poslední úroveň – po vyčištění konec)
     setup(){ ST.lvI=0; mkt0.call(this); } });
   HR_CQB.market=[-11.6,11.6,-9.6,3.0]; })();
 
+
+// metro jako jedna akce ve dvou úrovních: chodby a vestibul → po vyčištění dolů na nástupiště
+(()=>{ const ch=STAGES.find(s=>s.id==='chodby'), me=STAGES.find(s=>s.id==='metro'); if(!ch||!me) return;
+  const lv0=function(){ buildChodby(); startPos(0,2.6,0); HR=HR_CQB.chodby.slice(); LV.vychod=cqDvere(-5,-32.84,0,'NÁSTUPIŠTĚ'); };
+  const lv1=function(){ buildMetro(); startPos(0,2.2,0); HR=HR_CQB.metro.slice(); LV.vychod=null; };
+  HR_CQB.stanice=HR_CQB.chodby.slice();
+  STAGES.push({id:'stanice',cat:'cqb',n:'Metro – celá stanice (2 úrovně)',zbran:'pistole',env:'mesto',mode:'cqb',ran:70,mag:17,cas:300,noc:true,interier:true,
+    levely:[lv0,lv1],levelyJm:['Chodby a vestibul','Nástupiště a vagon'],
+    popis:'Ze schodů z ulice přes zalomenou chodbu a turnikety do vestibulu. Až je čisto, rozsvítí se východ k nástupišti – dole čeká ostrovní nástupiště s odstaveným vagonem. Čas a náboje běží dál.',
+    lekce:[...ch.lekce.slice(0,2),...me.lekce.slice(1)],
+    setup(){ ST.lvI=0; lv0.call(this); } }); })();
 </script>
 </body>
 </html>
