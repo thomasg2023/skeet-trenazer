@@ -76,10 +76,11 @@ td.n{font-family:var(--mono);white-space:nowrap}
     <ol class="kroky">
       <li>Laser pevně na hlaveň, rovnoběžně s osou (jako při zastřelování). Ovladač v držáku na zbrani.</li>
       <li>V brýlích se zapne průhled – vidíš skutečnou místnost a červenou tečku laseru.</li>
-      <li>Kam se podíváš, tam se na zdi ukáže <b>kroužek</b>. Namiř zbraň na zeď, podívej se na tečku, dej ji do kroužku a zmáčkni <b>spoušť na volném ovladači</b>.</li>
-      <li>Zopakuj 4–6× na <b>různě vzdálená místa</b>: blízko (podlaha 1–2 m před tebou), daleko (protější zeď), strop. Zbraň drž rovně, nenakláněj ji.</li>
+      <li>Kam se podíváš, tam se na zdi ukáže <b>kroužek</b>. Pušku drž oběma rukama, namiř na zeď, podívej se na tečku a dej ji do kroužku.</li>
+      <li><b>Nic nemačkáš:</b> když tečku v kroužku chvíli (asi 1,5 s) držíš v klidu, kroužek se zúží a bod se zapíše sám (ovladač cvakne). Se spouští XIAO (režim DOMA) stačí stisknout spoušť – bod se zapíše hned.</li>
+      <li>Zopakuj 5–6× na <b>různě vzdálená místa</b>: blízko (podlaha 1–2 m před tebou), daleko (protější zeď), strop. Každý další bod aspoň půl metru od předchozích. Zbraň drž rovně, nenakláněj ji.</li>
       <li>Po 3 bodech se ukáže <b>zelený kroužek</b> – tam podle výpočtu míří hlaveň. Musí sedět na červené tečce, kamkoli zbraň natočíš.</li>
-      <li><b>A / X</b> = uložit a konec · <b>B / Y</b> = smazat poslední bod.</li>
+      <li>Jakmile je přesnost dobrá, kalibrace se <b>uloží sama</b> a dalším bodem se ještě zpřesní. Skončíš tlačítkem Meta nebo sundáním brýlí. Bod, který se nepovedl, výpočet sám vyřadí.</li>
     </ol>
     <p class="warn">Laser nikdy nemiř na lidi, zvířata, zrcadla ani okna – brýle oči před odrazem nechrání. Kalibrace potřebuje v brýlích nastavený prostor místnosti (Nastavení → Fyzický prostor → Nastavení prostoru).</p>
   </div>
@@ -172,7 +173,8 @@ function hudText(radky, barva) { const t = radky.join('\n') + (barva || ''); if 
   g.textBaseline = 'top'; radky.forEach((r, i) => { g.fillStyle = i === 0 ? (barva || '#ffffff') : '#cfdad3'; g.font = (i === 0 ? '700 54px' : '500 38px') + ' "IBM Plex Sans", Arial, sans-serif'; g.fillText(r, 32, 24 + (i === 0 ? 0 : 20 + i * 52), 960); });
   hudT.needsUpdate = true; }
 
-const S = { sess: null, ref: null, viewer: null, hitPohled: null, hitOsa: null, body: [], sber: null, vysl: null, tl: {}, posledniHit: null, ulozeno: false };
+const DRZ_MS = 1500;
+const S = { hist: [], poslZapis: 0, blizko: false, sess: null, ref: null, viewer: null, hitPohled: null, hitOsa: null, body: [], sber: null, vysl: null, tl: {}, posledniHit: null, ulozeno: false };
 
 function zprava(r, b, ms) { S.zpr = { r, b: b || '#ffb040', do: performance.now() + (ms || 2500) }; }
 function zbranSrc() { if (!S.sess) return null; for (const s of S.sess.inputSources) if (s.handedness === V.ruka && s.targetRaySpace) return s; return null; }
@@ -195,6 +197,8 @@ async function start() {
   renderer.setAnimationLoop(snimek);
 }
 $('startBtn').onclick = start;
+// spoušť XIAO v režimu DOMA je pro Quest klávesnice – stisk spouště = zapsat bod
+window.addEventListener('keydown', e => { if (!S.sess || e.repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; zachyt(); });
 
 function konecSezeni() { renderer.setAnimationLoop(null); const v = S.vysl, ul = S.ulozeno;
   try { S.hitPohled && S.hitPohled.cancel(); S.hitOsa && S.hitOsa.cancel(); } catch (e) {}
@@ -205,7 +209,7 @@ function konecSezeni() { renderer.setAnimationLoop(null); const v = S.vysl, ul =
 // zachycení bodu: 12 snímků zprůměrovat (bod na zdi i poloha ovladače), ať se neprojeví třes
 function zachyt() { if (S.sber) return; if (!S.posledniHit) { zprava(['Kroužek není na zdi', 'Podívej se na tečku na zdi – kroužek se musí ukázat.']); return; }
   if (!zbranSrc()) { zprava(['Ovladač na zbrani nenalezen', 'Zkontroluj volbu pravý/levý na stránce.']); return; }
-  S.sber = { pts: [], n: 0 }; }
+  S.sber = { pts: [], n: 0 }; S.poslZapis = performance.now(); S.hist.length = 0; }
 
 function snimek(t, frame) {
   if (!frame) return;
@@ -218,6 +222,17 @@ function snimek(t, frame) {
 
   const gs = zbranSrc(); const gp = gs ? frame.getPose(gs.targetRaySpace, ref) : null;
   const gM = gp ? new THREE.Matrix4().fromArray(gp.transform.matrix) : null;
+
+  // zapsání „podržením“: tečka v kroužku a zbraň v klidu ~1,5 s → bod se zapíše sám (puška je v obou rukou)
+  const nyni = performance.now(); let drz = 0;
+  if (hitPose && gM && !S.sber) { const q = new THREE.Quaternion().setFromRotationMatrix(gM);
+    S.hist.push({ t: nyni, w: S.posledniHit.clone(), q }); while (S.hist.length && nyni - S.hist[0].t > DRZ_MS) S.hist.shift();
+    const h0 = S.hist[0], klid = S.hist.every(h => h.w.distanceTo(S.posledniHit) < 0.025 && h.q.angleTo(q) < 0.012);
+    const novy = S.body.every(b => b.w.distanceTo(S.posledniHit) > 0.45);
+    S.blizko = klid && !novy;
+    if (klid && novy) { drz = Math.min(1, (nyni - h0.t) / DRZ_MS); if (drz >= 1 && nyni - S.poslZapis > 1500) zachyt(); } }
+  else { S.hist.length = 0; S.blizko = false; }
+  pohled.scale.setScalar(1.7 - 0.7 * drz); pohled.material.color.setHex(drz > 0 ? 0xffd040 : 0x30d0ff);
 
   // sběr bodu
   if (S.sber) { if (hitPose && gM) { const p = S.posledniHit.clone().applyMatrix4(gM.clone().invert()); S.sber.pts.push(p);
@@ -246,14 +261,20 @@ function snimek(t, frame) {
   if (!S.hitPohled) hudText(['Brýle neznají stěny místnosti', 'Nastav prostor: Nastavení → Fyzický prostor → Nastavení prostoru.', 'Pak kalibraci spusť znovu.'], '#ffb040');
   else if (S.zpr && performance.now() < S.zpr.do) hudText(S.zpr.r, S.zpr.b);
   else if (!gs) hudText(['Ovladač na zbrani nenalezen', 'Je zapnutý? Volba na stránce: ' + (V.ruka === 'left' ? 'levý' : 'pravý') + '.'], '#ffb040');
-  else if (n < 3) hudText([`Bod ${n + 1}: tečku do modrého kroužku`, 'Spoušť na volném ovladači = zapsat bod.', 'Střídej blízko (podlaha) a daleko (zeď, strop).', 'B/Y = smazat poslední bod']);
+  else if (n < 3) hudText([`Bod ${n + 1}: tečku do kroužku a drž v klidu`, 'Bod se zapíše sám (nebo stiskni spoušť XIAO).', 'Střídej blízko (podlaha) a daleko (zeď, strop).', S.blizko ? 'Tady už bod je – zamiř aspoň o půl metru jinam.' : ' ']);
   else if (!v || v.rozpeti < 1.0) hudText([`${n} bodů – potřebuju různé vzdálenosti`, `Body jsou jen ${v ? v.rozpeti.toFixed(1) : 0} m od sebe (po ose).`, 'Přidej bod na podlaze blízko i na vzdálené zdi.'], '#ffb040');
-  else hudText([`${n} bodů · přesnost ±${v.uhel.toFixed(2)}°`, v.uhel <= 0.25 ? 'Zelený kroužek má sedět na tečce.' : 'Ještě 1–2 body jinam (zlepší přesnost).', 'A/X = uložit a konec · B/Y = zpět', `odchylka bodů ${Math.round(v.rms * 1000)} mm`], v.uhel <= 0.25 ? '#6fe39a' : '#ffffff');
+  else hudText([`${n} bodů · přesnost ±${v.uhel.toFixed(2)}°`, v.uhel <= 0.25 ? 'Zelený kroužek má sedět na tečce.' : 'Ještě 1–2 body jinam (zlepší přesnost).', S.ulozeno ? 'Uloženo ✓ – konec tlačítkem Meta, nebo další bod' : 'Ještě bod jinam – pak se uloží samo', `odchylka bodů ${Math.round(v.rms * 1000)} mm`], v.uhel <= 0.25 ? '#6fe39a' : '#ffffff');
   renderer.render(scene, camera);
 }
 
 async function prepocet(gs) {
   S.vysl = S.body.length >= 3 ? proloz(S.body.map(b => b.p)) : null;
+  // nepovedený bod (daleko od přímky) vyřadit – nejde mačkat „zpět“
+  if (S.vysl && S.body.length >= 5) { const v = S.vysl, mez = Math.max(0.025, 3 * v.rms);
+    const vzd = b => { const q = b.p.clone().sub(v.O); return q.sub(v.D.clone().multiplyScalar(q.dot(v.D))).length(); };
+    let iMax = -1, dMax = 0; S.body.forEach((b, i) => { const d = vzd(b); if (d > dMax) { dMax = d; iMax = i; } });
+    if (dMax > mez) { S.body.splice(iMax, 1); bodyGrp.remove(bodyGrp.children[iMax]); zprava(['Jeden bod vyřazen', 'Nesedí k ostatním – zapiš místo něj jiný.']); S.vysl = proloz(S.body.map(b => b.p)); } }
+  if (S.vysl && S.body.length >= 4 && S.vysl.rozpeti >= 1.0 && S.vysl.uhel <= 0.3) uloz(true);   // průběžně uložit
   try { S.hitOsa && S.hitOsa.cancel(); } catch (e) {} S.hitOsa = null;
   if (S.vysl && gs && S.sess) { const O = S.vysl.O, D = S.vysl.D;
     try { S.hitOsa = await S.sess.requestHitTestSource({ space: gs.targetRaySpace, offsetRay: new XRRay({ x: O.x, y: O.y, z: O.z, w: 1 }, { x: D.x, y: D.y, z: D.z, w: 0 }) }); } catch (e) { S.hitOsa = null; } } }
@@ -261,7 +282,7 @@ async function prepocet(gs) {
 function pip(gs) { try { const h = gs && gs.gamepad && gs.gamepad.hapticActuators && gs.gamepad.hapticActuators[0]; if (h && h.pulse) h.pulse(0.6, 40); } catch (e) {}
   for (const s of (S.sess ? S.sess.inputSources : [])) if (s !== gs) { try { const h = s.gamepad && s.gamepad.hapticActuators && s.gamepad.hapticActuators[0]; if (h && h.pulse) h.pulse(0.6, 40); } catch (e) {} } }
 
-function uloz() { const v = S.vysl;
+function uloz(auto) { const v = S.vysl;
   if (!v || v.rozpeti < 1.0) { zprava(['Ještě nejde uložit', 'Potřebuju aspoň 3 body v různé vzdálenosti.']); return; }
   // „nahoru“ zbraně = průměrná svislice během měření (zbraň držena rovně), kolmo k ose
   const u = new THREE.Vector3(); S.body.forEach(b => u.add(b.u)); u.sub(v.D.clone().multiplyScalar(u.dot(v.D))).normalize();
@@ -269,7 +290,9 @@ function uloz() { const v = S.vysl;
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   const K = lsGet(LSK, {});
   K[V.typ] = { d: v.D.toArray(), o: v.O.toArray(), u: y.toArray(), q: q.toArray(), ruka: V.ruka, n: S.body.length, rms: v.rms, rozpeti: v.rozpeti, uhel: v.uhel, datum: Date.now() };
-  lsSet(LSK, K); S.ulozeno = true; zprava(['Uloženo ✓', 'Ve střelnici se použije automaticky.'], '#6fe39a', 5000);
+  lsSet(LSK, K); S.ulozeno = true;
+  if (auto) { zprava(['Uloženo ✓ · přesnost ±' + v.uhel.toFixed(2) + '°', 'Dalším bodem se ještě zpřesní. Konec: tlačítko Meta.'], '#6fe39a', 3500); return; }
+  zprava(['Uloženo ✓', 'Ve střelnici se použije automaticky.'], '#6fe39a', 5000);
   setTimeout(() => { try { S.sess && S.sess.end(); } catch (e) {} }, 1200); }
 </script>
 </body>
