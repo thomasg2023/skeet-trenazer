@@ -561,7 +561,7 @@ const st={vid:true,ukVrh:true,auto:false,autoPause:4,autoT:0,hand:'right',wind:1
   stats:[...Array(8)].map(()=>({H:[0,0],L:[0,0],D:[0,0],T:[0,0],W:[0,0],lead:[],leadT:[]})),disc:'skeet',trapKind:'at',trapArc:90,ataYd:16,terc:'standard',pts:0,noBird:false,lastMsg:'Mezerník = terč, klik = výstřel',pullHits:0,pullCount:0,pullMode:'H',prog:'volny',progI:0,progHits:0,progN:0,shotN:0,_prog:false,unlim:true};
 try{ if(localStorage.getItem('skeet-unlim')==='0') st.unlim=false; }catch(e){}
 window._dbg={st};
-const VERZE='1.2.0 (2026.12.20)';
+const VERZE='1.2.1 (2026.12.20)';
 // chyba v programu: ukázat i s verzí, ať jde dohledat
 window.addEventListener('error',e=>{ try{ const m='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); console.error(m); const f=document.getElementById('fb'); if(f) f.textContent=m; }catch(_){} });
 st.squad=[]; st.sq=0;
@@ -1357,8 +1357,12 @@ const FRAMES=[]; let TID=0, ROZ=null, SEQ=null; st.rozbor='chyba';
 const GUNH=[];
 try{ const r=localStorage.getItem('skeet-rozbor'); if(['vyp','chyba','vzdy'].includes(r)) st.rozbor=r; }catch(e){}
 const _ao=new V(), _ad=new V(), _aq=new THREE.Quaternion();
+// po záměrné: rána letí od řídícího oka přes mušku (na postavení hlavy na pažbě pak nezáleží)
+const MUSKA_L=new V(0,0.0165,-0.752); st.zamerna=(()=>{ try{ return localStorage.getItem('skeet-zamerna')==='1'; }catch(e){ return false; } })();
+function setZamerna(v){ st.zamerna=v; try{ localStorage.setItem('skeet-zamerna',v?'1':'0'); }catch(e){} say(v?'Rána po záměrné: oko – muška':'Rána po ose hlavně (jako skutečná zbraň)'); }
 function aimNow(){ const g=st.inXR?controllers.find(c=>isGun(c)):null;
-  if(g){ g.userData.gun.getWorldPosition(_ao); g.userData.gun.getWorldQuaternion(_aq); _ad.set(0,0,-1).applyQuaternion(_aq); }
+  if(g){ g.userData.gun.getWorldPosition(_ao); g.userData.gun.getWorldQuaternion(_aq); _ad.set(0,0,-1).applyQuaternion(_aq);
+    if(st.zamerna){ const m=g.userData.gun.localToWorld(MUSKA_L.clone()); _ad.copy(m).sub(okoSvet()); } }
   else { camera.getWorldPosition(_ao); camera.getWorldDirection(_ad); } return {o:_ao.clone(),d:_ad.clone().normalize()}; }
 function recTick(){ const now=performance.now()/1000, a=aimNow(); const tg=[];
   for(const t of st.targets){ if(!t.id){ t.id=++TID; if(SEQ) SEQ.launch[t.id]=now; } if(t.alive) tg.push([t.id,t.p.x,t.p.y,t.p.z]); }
@@ -1538,7 +1542,7 @@ function makeGun(id){ const M0=GUN_MODELY[id]||GUN_MODELY.kozlice76;
 const _setStationP=setStation; setStation=function(i){ _setStationP(i); if(st.disc==='trap'&&st.trapKind==='park'){ const S=PARK_ST[st.station]; say(`Stanoviště ${st.station+1}: ${S.n} · A ${S.A.n} · B ${S.B.n}`); }
   else if(st.disc==='trap'&&st.trapKind==='compak'){ const S=COMPAK_ST[st.station]; say(`Compak – stanoviště ${st.station+1}: `+S.menu.map(m=>m.length===1?m[0]:m[0]+'+'+m[1]+(m[2]==='sim'?' současně':' na ránu')).join(', ')); }
   else if(st.disc==='trap'&&st.trapKind==='lov'){ say(`${LOV_ST[st.station].n} · ${LOV_DRUH[st.lovDruh].n}`); } };
-window._gunDbg={GUN_MODELY:()=>GUN_MODELY,makeGun:id=>makeGun(id),makeClay:()=>makeClay()};
+window._zamDbg={setZamerna:v=>setZamerna(v),aimNow:()=>aimNow()}; window._gunDbg={GUN_MODELY:()=>GUN_MODELY,makeGun:id=>makeGun(id),makeClay:()=>makeClay()};
 // ---------- KALIBRACE LASEREM (kalibrace.html) – osa hlavně změřená laserem; zobrazí se jen hlaveň s lištou ----------
 const LKB=(()=>{ try{ const k=(JSON.parse(localStorage.getItem('skeet-laserkal')||'{}')||{}).brok; return k&&Array.isArray(k.q)&&Array.isArray(k.o)?k:null; }catch(e){ return null; } })();
 if(LKB){ st.hand=LKB.ruka==='left'?'left':'right'; }
@@ -1693,7 +1697,9 @@ function fire(src,lagMs){
   const o=new V(), d=new V(0,0,-1);
   const hist=src&&lagMs>0?gunPast(lagMs):null;   // Bluetooth spoušť: směr hlavně v okamžiku stisku, ne až když zpráva dorazí
   if(src){ if(hist){ o.copy(hist.o); tmpQ.copy(hist.q); } else { src.getWorldPosition(o); src.getWorldQuaternion(tmpQ); } d.applyQuaternion(src.userData.gun.quaternion).applyQuaternion(tmpQ);
+    const zakl=hist?hist.o.clone():new V().setFromMatrixPosition(src.matrixWorld);
     o.add(src.userData.gun.position.clone().applyQuaternion(tmpQ)); o.addScaledVector(d,0.76);
+    if(st.zamerna){ const m=MUSKA_L.clone().applyQuaternion(src.userData.gun.quaternion).add(src.userData.gun.position).applyQuaternion(tmpQ).add(zakl); d.copy(m).sub(okoSvet()).normalize(); }   // po záměrné: oko → muška
     const s=src.userData.src; const h=s&&s.gamepad&&s.gamepad.hapticActuators&&s.gamepad.hapticActuators[0]; if(h&&h.pulse)h.pulse(1,70);}
   else{camera.getWorldPosition(o); camera.getWorldDirection(d);}
   if(st.mode==='N'){ zeroShot(o,d.normalize(),a,rate,barrel); return; }
@@ -1978,7 +1984,8 @@ function buildPanel(){
   pBtn(336,row(9),210,84,'PŘEHRÁT RÁNU',false,()=>rozborStart());
   pBtn(558,row(9),210,84,'OSTROST: '+OSTR[st.ostrost].n,st.ostrost>0,()=>setOstrost((st.ostrost+1)%3));
   pBtn(780,row(9),220,84,'NÍZKÉ DRŽENÍ',DRZ.low!=null,()=>drzKalibruj());
-  pBtn(336,row(10),380,70,OSA.p?'OKO NAD LIŠTOU ✓ (znovu)':'OKO NAD LIŠTOU',!!OSA.p,()=>osaKalibruj());
+  pBtn(336,row(10),190,70,OSA.p?'OKO/LIŠTA ✓':'OKO/LIŠTA',!!OSA.p,()=>osaKalibruj());
+  pBtn(532,row(10),184,70,st.zamerna?'ZÁMĚRNÁ ZAP':'ZÁMĚRNÁ VYP',st.zamerna,()=>setZamerna(!st.zamerna));
   pBtn(24,row(11),560,80,KAL.p?'KALIBRACE DOTYKEM ✓ (znovu)':'KALIBRACE DOTYKEM (2. ovladač)',!!KAL.p,()=>kalStart(false));
   pBtn(596,row(11),404,80,KAL.p?'ZRUŠIT KALIBRACI ZBRANĚ':'ZALÍCOVÁNÍ: tlačítko na stránce',false,()=>{ if(KAL.p) kalZrus(); });
   pBtn(728,row(10),272,70,OSA.oko==='leve'?'OKO: LEVÉ':'OKO: PRAVÉ',false,()=>setOko(OSA.oko==='leve'?'prave':'leve'));
