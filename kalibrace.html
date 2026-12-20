@@ -80,7 +80,7 @@ td.n{font-family:var(--mono);white-space:nowrap}
       <li><b>Nic nemačkáš:</b> když tečku v kroužku chvíli (asi 1,5 s) držíš v klidu, kroužek se zúží a bod se zapíše sám (ovladač cvakne). Se spouští XIAO (režim DOMA) stačí stisknout spoušť – bod se zapíše hned.</li>
       <li>Zopakuj 5–6× na <b>různě vzdálená místa</b>: blízko (podlaha 1–2 m před tebou), daleko (protější zeď), strop. Každý další bod aspoň půl metru od předchozích. Zbraň drž rovně, nenakláněj ji.</li>
       <li>Po 3 bodech se ukáže <b>zelený kroužek</b> – tam podle výpočtu míří hlaveň. Musí sedět na červené tečce, kamkoli zbraň natočíš.</li>
-      <li>Jakmile je přesnost dobrá, kalibrace se <b>uloží sama</b> a dalším bodem se ještě zpřesní. Skončíš tlačítkem Meta nebo sundáním brýlí. Bod, který se nepovedl, výpočet sám vyřadí.</li>
+      <li>Jakmile je přesnost dobrá, kalibrace se <b>uloží sama</b> a dalším bodem se ještě zpřesní. Po <b>10 dobrých bodech</b> se uloží a sama skončí. Dřív skončíš tlačítkem Meta. Bod, který se nepovedl, výpočet sám vyřadí.</li>
     </ol>
     <p class="warn">Laser nikdy nemiř na lidi, zvířata, zrcadla ani okna – brýle oči před odrazem nechrání. Kalibrace potřebuje v brýlích nastavený prostor místnosti (Nastavení → Fyzický prostor → Nastavení prostoru).</p>
   </div>
@@ -263,7 +263,7 @@ function snimek(t, frame) {
   else if (!gs) hudText(['Ovladač na zbrani nenalezen', 'Je zapnutý? Volba na stránce: ' + (V.ruka === 'left' ? 'levý' : 'pravý') + '.'], '#ffb040');
   else if (n < 3) hudText([`Bod ${n + 1}: tečku do kroužku a drž v klidu`, 'Bod se zapíše sám (nebo stiskni spoušť XIAO).', 'Střídej blízko (podlaha) a daleko (zeď, strop).', S.blizko ? 'Tady už bod je – zamiř aspoň o půl metru jinam.' : ' ']);
   else if (!v || v.rozpeti < 1.0) hudText([`${n} bodů – potřebuju různé vzdálenosti`, `Body jsou jen ${v ? v.rozpeti.toFixed(1) : 0} m od sebe (po ose).`, 'Přidej bod na podlaze blízko i na vzdálené zdi.'], '#ffb040');
-  else hudText([`${n} bodů · přesnost ±${v.uhel.toFixed(2)}°`, v.uhel <= 0.25 ? 'Zelený kroužek má sedět na tečce.' : 'Ještě 1–2 body jinam (zlepší přesnost).', S.ulozeno ? 'Uloženo ✓ – konec tlačítkem Meta, nebo další bod' : 'Ještě bod jinam – pak se uloží samo', `odchylka bodů ${Math.round(v.rms * 1000)} mm`], v.uhel <= 0.25 ? '#6fe39a' : '#ffffff');
+  else hudText([`${n} bodů · přesnost ±${v.uhel.toFixed(2)}°`, v.uhel <= 0.25 ? 'Zelený kroužek má sedět na tečce.' : 'Ještě 1–2 body jinam (zlepší přesnost).', S.ulozeno ? `Uloženo ✓ – ještě ${Math.max(0, 10 - n)} bodů a hotovo` : 'Ještě bod jinam – pak se uloží samo', `odchylka bodů ${Math.round(v.rms * 1000)} mm`], v.uhel <= 0.25 ? '#6fe39a' : '#ffffff');
   renderer.render(scene, camera);
 }
 
@@ -274,7 +274,7 @@ async function prepocet(gs) {
     const vzd = b => { const q = b.p.clone().sub(v.O); return q.sub(v.D.clone().multiplyScalar(q.dot(v.D))).length(); };
     let iMax = -1, dMax = 0; S.body.forEach((b, i) => { const d = vzd(b); if (d > dMax) { dMax = d; iMax = i; } });
     if (dMax > mez) { S.body.splice(iMax, 1); bodyGrp.remove(bodyGrp.children[iMax]); zprava(['Jeden bod vyřazen', 'Nesedí k ostatním – zapiš místo něj jiný.']); S.vysl = proloz(S.body.map(b => b.p)); } }
-  if (S.vysl && S.body.length >= 4 && S.vysl.rozpeti >= 1.0 && S.vysl.uhel <= 0.3) uloz(true);   // průběžně uložit
+  if (S.vysl && S.body.length >= 4 && S.vysl.rozpeti >= 1.0 && S.vysl.uhel <= 0.3) uloz(S.body.length < 10);   // průběžně uložit; 10 dobrých bodů = uložit a zpět na stránku
   try { S.hitOsa && S.hitOsa.cancel(); } catch (e) {} S.hitOsa = null;
   if (S.vysl && gs && S.sess) { const O = S.vysl.O, D = S.vysl.D;
     try { S.hitOsa = await S.sess.requestHitTestSource({ space: gs.targetRaySpace, offsetRay: new XRRay({ x: O.x, y: O.y, z: O.z, w: 1 }, { x: D.x, y: D.y, z: D.z, w: 0 }) }); } catch (e) { S.hitOsa = null; } } }
@@ -291,7 +291,7 @@ function uloz(auto) { const v = S.vysl;
   const K = lsGet(LSK, {});
   K[V.typ] = { d: v.D.toArray(), o: v.O.toArray(), u: y.toArray(), q: q.toArray(), ruka: V.ruka, n: S.body.length, rms: v.rms, rozpeti: v.rozpeti, uhel: v.uhel, datum: Date.now() };
   lsSet(LSK, K); S.ulozeno = true;
-  if (auto) { zprava(['Uloženo ✓ · přesnost ±' + v.uhel.toFixed(2) + '°', 'Dalším bodem se ještě zpřesní. Konec: tlačítko Meta.'], '#6fe39a', 3500); return; }
+  if (auto) { zprava(['Uloženo ✓ · přesnost ±' + v.uhel.toFixed(2) + '°', 'Po 10 bodech skončí sama (' + S.body.length + '/10).'], '#6fe39a', 3500); return; }
   zprava(['Uloženo ✓', 'Ve střelnici se použije automaticky.'], '#6fe39a', 5000);
   setTimeout(() => { try { S.sess && S.sess.end(); } catch (e) {} }, 1200); }
 </script>
