@@ -561,7 +561,7 @@ const st={vid:true,ukVrh:true,auto:false,autoPause:4,autoT:0,hand:'right',wind:1
   stats:[...Array(8)].map(()=>({H:[0,0],L:[0,0],D:[0,0],T:[0,0],W:[0,0],lead:[],leadT:[]})),disc:'skeet',trapKind:'at',trapArc:90,ataYd:16,terc:'standard',pts:0,noBird:false,lastMsg:'Mezerník = terč, klik = výstřel',pullHits:0,pullCount:0,pullMode:'H',prog:'volny',progI:0,progHits:0,progN:0,shotN:0,_prog:false,unlim:true};
 try{ if(localStorage.getItem('skeet-unlim')==='0') st.unlim=false; }catch(e){}
 window._dbg={st};
-const VERZE='1.2.1 (2026.12.20)';
+const VERZE='1.2.2 (2026.12.20)';
 // chyba v programu: ukázat i s verzí, ať jde dohledat
 window.addEventListener('error',e=>{ try{ const m='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); console.error(m); const f=document.getElementById('fb'); if(f) f.textContent=m; }catch(_){} });
 st.squad=[]; st.sq=0;
@@ -1988,7 +1988,8 @@ function buildPanel(){
   pBtn(532,row(10),184,70,st.zamerna?'ZÁMĚRNÁ ZAP':'ZÁMĚRNÁ VYP',st.zamerna,()=>setZamerna(!st.zamerna));
   pBtn(24,row(11),560,80,KAL.p?'KALIBRACE DOTYKEM ✓ (znovu)':'KALIBRACE DOTYKEM (2. ovladač)',!!KAL.p,()=>kalStart(false));
   pBtn(596,row(11),404,80,KAL.p?'ZRUŠIT KALIBRACI ZBRANĚ':'ZALÍCOVÁNÍ: tlačítko na stránce',false,()=>{ if(KAL.p) kalZrus(); });
-  pBtn(728,row(10),272,70,OSA.oko==='leve'?'OKO: LEVÉ':'OKO: PRAVÉ',false,()=>setOko(OSA.oko==='leve'?'prave':'leve'));
+  pBtn(728,row(10),132,70,OSA.oko==='leve'?'OKO L':'OKO P',false,()=>setOko(OSA.oko==='leve'?'prave':'leve'));
+  pBtn(866,row(10),134,70,PSN.on?'POSUN…':'POSUN',PSN.on||!!(PSN.dolu||PSN.ramene),()=>psnStart());
   pBtn(24,row(10),190,70,'ZPOŽD. '+st.lag+' ms',st.lag>0,()=>{ const L=[0,20,40,60,80,100,120]; let i=L.findIndex(v=>v>=st.lag); if(L[i]===st.lag) i++; setLag(L[(i<0?0:i)%L.length]); }); pBtn(220,row(10),104,70,'ZMĚŘIT',LAGT.on,()=>lagTestStart());
   pBtn(728,row(8),272,84,st.squad.length>1?st.squad[st.sq].name:'1 STŘELEC',st.squad.length>1,()=>{ if(st.squad.length>1){ st.sq=(st.sq+1)%st.squad.length; renderSquad(); say(tr('Na řadě')+': '+st.squad[st.sq].name); } });
   pBtn(648,row(4),352,84,'Vynulovat výsledky',false,()=>{st.stats.forEach(x=>{x.H=[0,0];x.L=[0,0];x.D=[0,0];x.T=[0,0];x.W=[0,0];x.lead=[];x.leadT=[];}); renderScore(); say('Výsledky vynulovány');});
@@ -2595,8 +2596,25 @@ function dolPads(s){ const now=performance.now(), dt=Math.min(0.05,(now-DOL.t)/1
   if(zmena){ KAL.q=q.toArray(); KAL.p=p.toArray(); applyCorr(); }
   if(kresli||(zmena&&now-DOL.kresli>90)){ DOL.kresli=now; dolKresli(); } }
 // napojení na stávající smyčku a ovládání
-const _pollPadsD=pollPads; pollPads=function(){ if(DOL.on){ const s=renderer.xr.getSession(); if(s) dolPads(s); return; } return _pollPadsD.apply(this,arguments); };
-const _fireD=fire; fire=function(){ if(DOL.on) return; return _fireD.apply(this,arguments); };
+const PSN={on:false,dolu:0,ramene:0,t:0,say:0,prevB:new Map()};
+try{ const o=JSON.parse(localStorage.getItem('skeet-posun')||'null'); if(o){ PSN.dolu=+o.dolu||0; PSN.ramene=+o.ramene||0; } }catch(e){}
+function psnSave(){ try{ localStorage.setItem('skeet-posun',JSON.stringify({dolu:PSN.dolu,ramene:PSN.ramene})); }catch(e){} try{ profUlozAktivni(); }catch(e){} psnForm(); }
+function psnText(){ return `Hlaveň níž ${Math.round(PSN.dolu*100)} cm · do ramene ${Math.round(PSN.ramene*100)} cm`; }
+function psnForm(){ const a=document.getElementById('psnDolu'), b=document.getElementById('psnRam'); if(a&&document.activeElement!==a) a.value=Math.round(PSN.dolu*100); if(b&&document.activeElement!==b) b.value=Math.round(PSN.ramene*100); }
+const _applyOsaP=applyOsa; applyOsa=function(){ _applyOsaP.apply(this,arguments);
+  controllers.forEach(c=>{ const g=c.userData.gun; g.position.add(new V(0,-PSN.dolu,PSN.ramene).applyQuaternion(g.quaternion)); }); }; applyCorr();
+function psnStart(){ if(!st.inXR){ say('Posun hlavně nastavíte v brýlích, nebo čísly na stránce (Moje zbraně)'); return; }
+  PSN.on=true; PSN.t=performance.now(); PSN.prevB.clear(); panel.visible=false; panelOpen=false;
+  say('POSUN HLAVNĚ: páčka druhého ovladače nahoru/dolů = výš/níž, vlevo/vpravo = dopředu/do ramene. Spoušť = uložit. '+psnText()); }
+function psnPads(s){ const now=performance.now(), dt=Math.min(0.05,(now-PSN.t)/1000); PSN.t=now;
+  for(const src of s.inputSources){ const gp=src.gamepad; if(!gp||src.handedness===st.hand) continue;
+    const b=gp.buttons, pb=PSN.prevB.get(src.handedness)||[]; PSN.prevB.set(src.handedness,b.map(x=>x.pressed));
+    if((b[0]&&b[0].pressed&&!pb[0])||(b[4]&&b[4].pressed&&!pb[4])){ PSN.on=false; psnSave(); say('Posun uložen: '+psnText()); return; }
+    let x=gp.axes[2]||0, y=gp.axes[3]||0; if(Math.abs(x)<0.12) x=0; if(Math.abs(y)<0.12) y=0;
+    if(x||y){ PSN.dolu=Math.max(-0.5,Math.min(0.5,PSN.dolu+0.08*y*y*y*dt)); PSN.ramene=Math.max(-0.5,Math.min(0.5,PSN.ramene-0.08*x*x*x*dt)); applyCorr();
+      if(now-PSN.say>250){ PSN.say=now; say('POSUN: '+psnText()+' · spoušť = uložit'); } } } }
+const _pollPadsD=pollPads; pollPads=function(){ if(PSN.on){ const s=renderer.xr.getSession(); if(s) psnPads(s); return; } if(DOL.on){ const s=renderer.xr.getSession(); if(s) dolPads(s); return; } return _pollPadsD.apply(this,arguments); };
+const _fireD=fire; fire=function(){ if(DOL.on||PSN.on) return; return _fireD.apply(this,arguments); };
 const _pullD=pull; pull=function(){ if(DOL.on) return; return _pullD.apply(this,arguments); };
 const _spoustD=spoust; spoust=function(){ if(DOL.on) return; return _spoustD.apply(this,arguments); };
 // po zalícování rovnou doladění; „rovnou“ = máme uloženou kalibraci → zalícování se přeskočí
@@ -2616,25 +2634,37 @@ function profNacti(){ try{ const o=JSON.parse(localStorage.getItem(PROF_KEY)||'n
 function profUloz(o){ try{ localStorage.setItem(PROF_KEY,JSON.stringify(o)); }catch(e){} }
 function profAktivni(){ const o=profNacti(); return o.list.find(z=>z.id===o.akt)||null; }
 function profUlozAktivni(){ const o=profNacti(), z=o.list.find(z=>z.id===o.akt); if(!z) return;
-  z.kal=KAL.q?{q:KAL.q,p:KAL.p,delka:KAL.delka}:null; z.corr={yaw:corr.yaw,pitch:corr.pitch}; z.oko=OSA.oko; z.ruka=st.hand; profUloz(o); }
+  z.kal=KAL.q?{q:KAL.q,p:KAL.p,delka:KAL.delka}:null; z.corr={yaw:corr.yaw,pitch:corr.pitch}; z.oko=OSA.oko; z.ruka=st.hand; z.posun={dolu:PSN.dolu,ramene:PSN.ramene}; profUloz(o); }
 function profPouzij(id){ const o=profNacti(); profUlozAktivni(); const z=o.list.find(z=>z.id===id); o.akt=id; profUloz(o); if(!z) return;
   if(z.kal){ KAL.q=z.kal.q; KAL.p=z.kal.p; KAL.delka=z.kal.delka||null; kalSave(); } else { KAL.q=KAL.p=KAL.delka=null; try{localStorage.removeItem('skeet-kal');}catch(e){} }
   corr.yaw=z.corr?z.corr.yaw:0; corr.pitch=z.corr?z.corr.pitch:0; try{localStorage.setItem('skeet-corr',JSON.stringify(corr));}catch(e){}
-  if(z.oko) OSA.oko=z.oko; osaSave(); applyCorr(); profRender(); say('Zbraň: '+z.jmeno+(z.kal?' – seřízení načteno':' – zatím neseřízená, dejte Seřídit zbraň')); }
+  if(z.oko) OSA.oko=z.oko; osaSave(); if(z.posun){ PSN.dolu=+z.posun.dolu||0; PSN.ramene=+z.posun.ramene||0; try{ localStorage.setItem('skeet-posun',JSON.stringify(z.posun)); }catch(e){} psnForm(); } applyCorr(); profRender(); say('Zbraň: '+z.jmeno+(z.kal?' – seřízení načteno':' – zatím neseřízená, dejte Seřídit zbraň')); }
 function profRender(){ const o=profNacti(), sel=$('profSel'); if(!sel) return;
   sel.innerHTML=o.list.length?o.list.map(z=>`<option value="${z.id}"${z.id===o.akt?' selected':''}>${z.jmeno.replace(/</g,'&lt;')}${z.kal?'':' (neseřízená)'}</option>`).join(''):'<option value="">– žádná uložená zbraň –</option>';
   $('profDel').disabled=$('profRen').disabled=!o.list.length; }
 { const box=document.createElement('div'); box.className='vrnote'; box.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:none';
   box.innerHTML='<b style="flex-basis:100%">Moje zbraně</b><select id="profSel" style="flex:1 1 200px;min-width:0;font:600 14px var(--body);padding:6px;border-radius:6px"></select>'+
-    '<button type="button" id="profNew" style="padding:6px 10px">+ Nová</button><button type="button" id="profRen" style="padding:6px 10px">Přejmenovat</button><button type="button" id="profDel" style="padding:6px 10px">Smazat</button>';
+    '<input id="profJm" type="text" maxlength="40" placeholder="Jméno zbraně, např. Beretta skeet" style="flex:1 1 200px;min-width:0;font:500 14px var(--body);padding:6px;border-radius:6px">'+
+    '<button type="button" id="profNew" style="padding:6px 10px">Uložit jako novou</button><button type="button" id="profRen" style="padding:6px 10px">Přejmenovat</button><button type="button" id="profDel" style="padding:6px 10px">Smazat</button>'+
+    '<span id="profDelOk" hidden style="flex-basis:100%">Opravdu smazat? <button type="button" id="profDelAno" style="padding:4px 10px">Ano, smazat</button> <button type="button" id="profDelNe" style="padding:4px 10px">Ne</button></span>'+
+    '<span style="flex-basis:100%;margin-top:6px"><b>Posun hlavně</b> (když virtuální hlaveň nesedí se skutečnou)</span>'+
+    '<label style="display:flex;gap:6px;align-items:center">níž <input id="psnDolu" type="number" step="1" min="-50" max="50" style="width:70px;padding:6px;border-radius:6px"> cm</label>'+
+    '<label style="display:flex;gap:6px;align-items:center">do ramene <input id="psnRam" type="number" step="1" min="-50" max="50" style="width:70px;padding:6px;border-radius:6px"> cm</label>'+
+    '<span id="kalInfo" style="flex-basis:100%;opacity:.85"></span>';
   $('arKalZnovu').after(box);
   $('profSel').onchange=e=>{ if(e.target.value) profPouzij(e.target.value); };
-  $('profNew').onclick=()=>{ const j=(prompt('Jméno zbraně (např. Beretta skeet):','')||'').trim(); if(!j) return; const o=profNacti(); profUlozAktivni();
-    const prvni=!o.list.length, z={id:'z'+Date.now().toString(36),jmeno:j.slice(0,40),kal:prvni&&KAL.q?{q:KAL.q,p:KAL.p,delka:KAL.delka}:null,corr:prvni?{yaw:corr.yaw,pitch:corr.pitch}:{yaw:0,pitch:0},oko:OSA.oko};
-    o.list.push(z); profUloz(o); profPouzij(z.id); };
-  $('profRen').onclick=()=>{ const o=profNacti(), z=o.list.find(z=>z.id===o.akt); if(!z) return; const j=(prompt('Nové jméno:',z.jmeno)||'').trim(); if(!j) return; z.jmeno=j.slice(0,40); profUloz(o); profRender(); };
-  $('profDel').onclick=()=>{ const o=profNacti(), z=o.list.find(z=>z.id===o.akt); if(!z) return; if(!confirm('Smazat zbraň „'+z.jmeno+'“ a její seřízení?')) return;
+  const jm=()=>{ const j=($('profJm').value||'').trim(); if(!j){ $('profJm').focus(); say('Napište jméno zbraně do políčka'); } return j.slice(0,40); };
+  $('profNew').onclick=()=>{ const j=jm(); if(!j) return; const o=profNacti(); profUlozAktivni();
+    const z={id:'z'+Date.now().toString(36),jmeno:j,kal:KAL.q?{q:KAL.q,p:KAL.p,delka:KAL.delka}:null,corr:{yaw:corr.yaw,pitch:corr.pitch},oko:OSA.oko,posun:{dolu:PSN.dolu,ramene:PSN.ramene}};
+    o.list.push(z); o.akt=z.id; profUloz(o); $('profJm').value=''; profRender(); say('Uloženo: '+j); };
+  $('profRen').onclick=()=>{ const o=profNacti(), z=o.list.find(z=>z.id===o.akt); if(!z) return; const j=jm(); if(!j) return; z.jmeno=j; profUloz(o); $('profJm').value=''; profRender(); };
+  $('profDel').onclick=()=>{ if(profNacti().akt) $('profDelOk').hidden=false; };
+  $('profDelNe').onclick=()=>{ $('profDelOk').hidden=true; };
+  $('profDelAno').onclick=()=>{ $('profDelOk').hidden=true; const o=profNacti(), z=o.list.find(z=>z.id===o.akt); if(!z) return;
     o.list=o.list.filter(x=>x!==z); o.akt=o.list.length?o.list[0].id:null; profUloz(o); if(o.akt) profPouzij(o.akt); else profRender(); };
+  const psnIn=()=>{ const a=parseFloat($('psnDolu').value), b=parseFloat($('psnRam').value); PSN.dolu=isFinite(a)?Math.max(-50,Math.min(50,a))/100:0; PSN.ramene=isFinite(b)?Math.max(-50,Math.min(50,b))/100:0; applyCorr(); psnSave(); };
+  $('psnDolu').onchange=psnIn; $('psnRam').onchange=psnIn; psnForm();
+  $('kalInfo').textContent=(typeof LKB!=='undefined'&&LKB)?('Používá se laserová kalibrace ('+new Date(LKB.datum).toLocaleDateString('cs-CZ')+'). Novou uděláš na stránce Kalibrace laserem.'):(KAL.q?'Používá se seřízení ze hry.':'Zbraň zatím není seřízená.');
   profRender(); addEventListener('pagehide',profUlozAktivni); }
 const _kalSaveD=kalSave; kalSave=function(){ _kalSaveD.apply(this,arguments); try{ profUlozAktivni(); profRender(); }catch(e){} };
 renderer.setAnimationLoop(tick);
