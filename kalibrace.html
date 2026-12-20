@@ -89,12 +89,12 @@ td.n{font-family:var(--mono);white-space:nowrap}
       <li>Po 3 bodech se kalibrace uloží a skončí. Když vyjde nepřesně, řekne si o další bod.</li>
     </ol>
     <ol class="kroky" id="krokyJoy" hidden>
-      <li>Laser na hlavni, ovladač v držáku na liště. Druhý ovladač drž v ruce (nebo ho dej pomocníkovi).</li>
-      <li>Zbraň do ramene, zamiř laserem na zeď 3–5 m daleko. Z ovladače na liště vychází <b>zelený paprsek</b> a na zdi končí zeleným kroužkem.</li>
-      <li><b>Joystick</b> = natočení paprsku: zelený kroužek dej přesně na červenou tečku. Malé vychýlení jemně, velké rychle.</li>
-      <li><b>Spoušť druhého ovladače držet + joystick</b> = posun začátku paprsku: posuň ho dolů pod ovladač, kde je lišta a hlaveň (pohled zboku pomůže).</li>
-      <li>Pustíš joystick → za chvíli se <b>uloží samo</b> (cvaknutí). Zkontroluj z jiné vzdálenosti – kroužek musí sedět na tečce blízko i daleko; když daleko sedí a blízko ne, posuň začátek paprsku.</li>
-      <li>Tlačítko <b>B/Y</b> = začít znovu od ovladače. Konec tlačítkem Meta.</li>
+      <li>Laser na hlaveň, ovladač v držáku na liště. <b>Druhý ovladač</b> v ruce.</li>
+      <li><b>Připíchni terč:</b> druhým ovladačem namiř na zeď 3–4 m daleko a zmáčkni jeho spoušť. Modrý terč zůstane pevně na zdi (s brýlemi se nehýbe). Spouští ho kdykoli přesuneš.</li>
+      <li><b>Tečku laseru dej na terč</b> a pušku drž v klidu. Za 1,5 s terč zežloutne a bod se zapíše sám – zelený paprsek povede ze spodku ovladače do terče.</li>
+      <li><b>Ustup o metr</b> (blíž nebo dál), pohni puškou a zamiř znovu – z druhé vzdálenosti se dopočítá i přesná výška paprsku (lišta).</li>
+      <li>Doladění na druhém ovladači: <b>joystick</b> = posun zeleného kroužku na tečku, <b>Y (B) + joystick</b> = posun základny paprsku. Uloží se samo.</li>
+      <li><b>X (A)</b> = konec.</li>
     </ol>
     <ol class="kroky" id="krokyPohled" hidden>
       <li>Laser pevně na hlaveň, rovnoběžně s osou (jako při zastřelování). Ovladač v držáku na zbrani.</li>
@@ -221,8 +221,9 @@ async function start() {
   try { S.hitPohled = await s.requestHitTestSource({ space: S.viewer }); } catch (e) { S.hitPohled = null; }
   s.addEventListener('select', e => { if (e.inputSource && e.inputSource.handedness !== V.ruka) zachyt(); else if (!S.sess.inputSources || [...S.sess.inputSources].length < 2) zachyt(); });
   s.addEventListener('end', konecSezeni);
-  if (V.rezim === 'joy') { const k = lsGet(LSK, {})[V.typ];
-    S.vysl = k ? { D: new THREE.Vector3().fromArray(k.d).normalize(), O: new THREE.Vector3().fromArray(k.o), rms: k.rms || 0, rozpeti: k.rozpeti || 0, uhel: k.uhel || 0 } : { D: new THREE.Vector3(0, 0, -1), O: new THREE.Vector3(), rms: 0, rozpeti: 0, uhel: 0 };
+  if (V.rezim === 'joy') { let k = lsGet(LSK, {})[V.typ]; if (k && !k.zTerce) k = null;
+    S.jBody = []; S.jArm = true; S.jHist = []; S.jBuf = []; S.hit2 = null; S.hit2Req = false; S.tr2 = false;
+    S.vysl = k ? { D: new THREE.Vector3().fromArray(k.d).normalize(), O: new THREE.Vector3().fromArray(k.o), rms: k.rms || 0, rozpeti: k.rozpeti || 0, uhel: k.uhel || 0 } : { D: new THREE.Vector3(0, 0, -1), O: new THREE.Vector3(0, -0.04, 0), rms: 0, rozpeti: 0, uhel: 0 };
     S.joyUp = k && k.u ? new THREE.Vector3().fromArray(k.u) : new THREE.Vector3(0, 1, 0); S.joyK = k || null; S.joyZmena = 0;
     const gs = zbranSrc(); if (gs) prepocet(gs); else S.cekaOsa = true; }
   renderer.setAnimationLoop(snimek);
@@ -232,7 +233,7 @@ $('startBtn').onclick = start;
 window.addEventListener('keydown', e => { if (!S.sess || e.repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; zachyt(); });
 
 function konecSezeni() { renderer.setAnimationLoop(null); const v = S.vysl, ul = S.ulozeno;
-  try { S.hitPohled && S.hitPohled.cancel(); S.hitOsa && S.hitOsa.cancel(); } catch (e) {}
+  try { S.hitPohled && S.hitPohled.cancel(); S.hitOsa && S.hitOsa.cancel(); S.hit2 && S.hit2.cancel(); } catch (e) {} S.hit2 = null;
   S.sess = null; S.hitPohled = null; S.hitOsa = null;
   $('msg').textContent = (ul && V.rezim === 'joy') ? `Doladěno a uloženo: ${NAZEV[V.typ]}. Ve střelnici se použije automaticky.` : ul ? `Uloženo: ${NAZEV[V.typ]} · ${S.body.length} bodů · přesnost ±${v.uhel.toFixed(2)}°. Ve střelnici se použije automaticky.` : 'Kalibrace ukončena bez uložení.';
   vypisUlozene(); }
@@ -243,7 +244,7 @@ function zachyt(auto) { if (V.rezim === 'joy') return; if (V.rezim === 'terc') r
   S.sber = { pts: [], n: 0 }; S.poslZapis = performance.now(); S.hist.length = 0; }
 
 function polozTerc() { if (!S.posledniHit || !S.posledniM) { zprava(['Terč nejde položit', 'Podívej se na zeď – musí se ukázat malý kroužek.']); return; }
-  S.terc = { w: S.posledniHit.clone() }; tercM.matrix.copy(S.posledniM); tercM.scale.setScalar(1.5); tercM.visible = true; S.hist.length = 0; S.buf.length = 0; S.poslZapis = performance.now();
+  S.terc = { w: S.posledniHit.clone() }; S.tercM0 = S.posledniM.clone(); tercM.matrix.copy(S.tercM0).multiply(new THREE.Matrix4().makeScale(1.5, 1.5, 1.5)); tercM.visible = true; S.hist.length = 0; S.buf.length = 0; S.poslZapis = performance.now();
   zprava(['Terč je na zdi ✓', 'Zbraň do ramene, líc na pažbu, laser do kroužku.'], '#6fe39a', 2500); pip(zbranSrc()); }
 function zachytTerc(auto) {
   if (!S.terc) return polozTerc();
@@ -265,7 +266,7 @@ function snimekTerc(t, frame, ref, hitPose, gs, gM) {
   const hq = vp ? new THREE.Quaternion(vp.transform.orientation.x, vp.transform.orientation.y, vp.transform.orientation.z, vp.transform.orientation.w) : null;
   S.tc = null;
   if (!S.terc) {   // 1. položit terč pohledem (podržet ~1,5 s)
-    if (hitPose) { S.hist.push({ t: nyni, w: S.posledniHit.clone() }); while (S.hist.length && nyni - S.hist[0].t > DRZ_MS) S.hist.shift();
+    if (hitPose) { S.hist.push({ t: nyni, w: S.posledniHit.clone() }); while (S.hist.length > 1 && nyni - S.hist[1].t >= DRZ_MS) S.hist.shift();
       if (S.hist.every(h => h.w.distanceTo(S.posledniHit) < 0.03)) { drz = Math.min(1, (nyni - S.hist[0].t) / DRZ_MS); if (drz >= 1) polozTerc(); } }
     else S.hist.length = 0;
     pohled.scale.setScalar(1.7 - 0.7 * drz); pohled.material.color.setHex(drz > 0 ? 0xffd040 : 0x30d0ff); return; }
@@ -279,11 +280,11 @@ function snimekTerc(t, frame, ref, hitPose, gs, gM) {
   const mezLic = V.typ === 'pistole' ? 0.85 : 0.6, lic = hl.distanceTo(gPos) < mezLic;
   const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(hq), kTerci = S.terc.w.clone().sub(hl).normalize(), pohl = fw.angleTo(kTerci) < 0.26;
   const novy = S.body.every(b => Math.abs(b.d - d) >= 0.4);
-  S.hist.push({ t: nyni, q: gq.clone(), p: gPos.clone() }); while (S.hist.length && nyni - S.hist[0].t > 1200) S.hist.shift();
+  S.hist.push({ t: nyni, q: gq.clone(), p: gPos.clone() }); while (S.hist.length > 1 && nyni - S.hist[1].t >= 1200) S.hist.shift();
   const klid = S.hist.every(h => h.q.angleTo(gq) < 0.02 && h.p.distanceTo(gPos) < 0.02);
   S.tc = { d, lic, pohl, novy, klid };
   if (lic && pohl && novy && klid && nyni - S.poslZapis > 1500) { drz = Math.min(1, (nyni - S.hist[0].t) / 1200); if (drz >= 1) zachytTerc(true); }
-  tercM.scale.setScalar(1.5 - 0.5 * drz); tercM.material.color.setHex(drz > 0 ? 0xffd040 : 0x30a0ff); tercVnej.material.color.copy(tercM.material.color); }
+  { const k = 1.5 - 0.5 * drz; tercM.matrix.copy(S.tercM0).multiply(new THREE.Matrix4().makeScale(k, k, k)); } tercM.material.color.setHex(drz > 0 ? 0xffd040 : 0x30a0ff); tercVnej.material.color.copy(tercM.material.color); }
 
 // první zásah dál než „min“ metrů – bližší je zbraň/ovladač před obličejem, ne zeď
 function hitDal(res, ref, z, min) { for (const r of res) { const p = r.getPose(ref); if (!p) continue; const q = p.transform.position;
@@ -291,8 +292,8 @@ function hitDal(res, ref, z, min) { for (const r of res) { const p = r.getPose(r
 
 // joystick (kterýkoli ovladač) natáčí osu hlavně: vlevo/vpravo kolem „nahoru“ zbraně, nahoru/dolů kolem „vpravo“
 function joystick(dt) { if (V.rezim !== 'joy' || !S.vysl || !S.sess) return;
-  let jx = 0, jy = 0, posun = false; for (const s of S.sess.inputSources) { const g = s.gamepad, a = g && g.axes; if (!a || a.length < 4) continue;
-    if (s.handedness !== V.ruka && g.buttons[0] && g.buttons[0].pressed) posun = true;
+  let jx = 0, jy = 0, posun = false; for (const s of S.sess.inputSources) { const g = s.gamepad, a = g && g.axes; if (!a || a.length < 4 || s.handedness === V.ruka) continue;
+    if (g.buttons[5] && g.buttons[5].pressed) posun = true;
     if (Math.hypot(a[2], a[3]) > Math.hypot(jx, jy)) { jx = a[2]; jy = a[3]; } }
   const mrtva = 0.12; if (Math.abs(jx) < mrtva) jx = 0; if (Math.abs(jy) < mrtva) jy = 0;
   const nyni = performance.now();
@@ -300,7 +301,7 @@ function joystick(dt) { if (V.rezim !== 'joy' || !S.vysl || !S.sess) return;
     const D = S.vysl.D, up = S.joyUp.clone().sub(D.clone().multiplyScalar(S.joyUp.dot(D))).normalize(), vpr = new THREE.Vector3().crossVectors(D, up).normalize();
     if (posun) S.vysl.O.addScaledVector(vpr, 0.06 * jx * jx * jx * dt).addScaledVector(up, -0.06 * jy * jy * jy * dt);   // 6 cm/s
     else D.applyAxisAngle(up, -rych * jx * jx * jx * dt).applyAxisAngle(vpr, -rych * jy * jy * jy * dt).normalize();
-    S.joyZmena = nyni; S.joyPohyb = true; }
+    S.joyZmena = nyni; S.joyPohyb = true; S.jHist.length = 0; }
   else if (S.joyPohyb && nyni - S.joyZmena > 1200) { S.joyPohyb = false; ulozJoy(); } }
 
 function ulozJoy() { const v = S.vysl, D = v.D;
@@ -308,10 +309,47 @@ function ulozJoy() { const v = S.vysl, D = v.D;
   const z = D.clone().negate(), x = new THREE.Vector3().crossVectors(u, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   const K = lsGet(LSK, {}), st = S.joyK || {};
-  K[V.typ] = Object.assign({}, st, { d: D.toArray(), o: v.O.toArray(), u: y.toArray(), q: q.toArray(), ruka: V.ruka, n: st.n || 0, rms: st.rms || 0, rozpeti: st.rozpeti || 0, uhel: st.uhel != null ? st.uhel : 0, datum: Date.now(), doladeno: true });
+  K[V.typ] = Object.assign({}, st, { zTerce: true, d: D.toArray(), o: v.O.toArray(), u: y.toArray(), q: q.toArray(), ruka: V.ruka, n: st.n || 0, rms: st.rms || 0, rozpeti: st.rozpeti || 0, uhel: st.uhel != null ? st.uhel : 0, datum: Date.now(), doladeno: true });
   if (S.okoJoy) K[V.typ].oko = S.okoJoy.toArray();
   lsSet(LSK, K); S.joyK = K[V.typ]; S.ulozeno = true;
   zprava(['Doladěno a uloženo ✓', 'Zkontroluj i z jiné vzdálenosti.'], '#6fe39a', 2500); pip(zbranSrc()); }
+
+function druhySrc() { if (!S.sess) return null; for (const s of S.sess.inputSources) if (s.handedness && s.handedness !== V.ruka && s.targetRaySpace) return s; return null; }
+async function hit2Zadej(s2) { S.hit2Req = true; try { S.hit2 = await S.sess.requestHitTestSource({ space: s2.targetRaySpace }); } catch (e) { S.hit2 = null; } }
+
+function snimekJoy(frame, ref, hitPose, gs, gM, vp) {
+  const s2 = druhySrc(), nyni = performance.now(); pohled.visible = false;
+  // tlačítka druhého ovladače: X/A = konec; spoušť = připíchnout terč tam, kam ovladač míří
+  if (s2 && s2.gamepad) { const b = s2.gamepad.buttons, x = !!(b[4] && b[4].pressed), tr = !!(b[0] && b[0].pressed);
+    if (x && !S.tl.x2) { try { S.sess.end(); } catch (e) {} } S.tl.x2 = x;
+    if (s2 && !S.hit2Req) hit2Zadej(s2);
+    let p2 = null; if (S.hit2) { const s2p = frame.getPose(s2.targetRaySpace, ref); if (s2p) p2 = hitDal(frame.getHitTestResults(S.hit2), ref, s2p.transform.position, 0.3); }
+    if (p2 && !S.terc) { pohled.matrix.fromArray(p2.transform.matrix).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); pohled.visible = true; pohled.scale.setScalar(1); pohled.material.color.setHex(0x30d0ff); }
+    if (tr && !S.tr2 && p2) { S.posledniHit = new THREE.Vector3(p2.transform.position.x, p2.transform.position.y, p2.transform.position.z);
+      S.posledniM = new THREE.Matrix4().fromArray(p2.transform.matrix).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); polozTerc(); S.jBody = []; S.jArm = true; }
+    S.tr2 = tr; }
+  else if (!S.terc && hitPose) {   // bez druhého ovladače: terč pohledem (podržet)
+    S.hist.push({ t: nyni, w: S.posledniHit.clone() }); while (S.hist.length > 1 && nyni - S.hist[1].t >= DRZ_MS) S.hist.shift();
+    pohled.visible = true; if (S.hist.every(h => h.w.distanceTo(S.posledniHit) < 0.03) && nyni - S.hist[0].t >= DRZ_MS - 50) polozTerc(); }
+  if (!S.terc || !gM) { S.jHist.length = 0; return; }
+  // puška v klidu ~1,5 s s tečkou na terči → bod
+  const gq = new THREE.Quaternion().setFromRotationMatrix(gM), gp = new THREE.Vector3().setFromMatrixPosition(gM);
+  S.jBuf.push(S.terc.w.clone().applyMatrix4(gM.clone().invert())); if (S.jBuf.length > 20) S.jBuf.shift();
+  S.jHist.push({ t: nyni, q: gq, p: gp }); while (S.jHist.length > 1 && nyni - S.jHist[1].t >= DRZ_MS) S.jHist.shift();
+  if (!S.jArm && S.jPosl && (gq.angleTo(S.jPosl.q) > 0.05 || gp.distanceTo(S.jPosl.p) > 0.15)) S.jArm = true;   // po bodu napřed s puškou pohnout
+  const klid = S.jHist.every(h => h.q.angleTo(gq) < 0.012 && h.p.distanceTo(gp) < 0.015);
+  let drz = 0; if (klid && S.jArm && !S.joyPohyb) { drz = Math.min(1, (nyni - S.jHist[0].t) / DRZ_MS); if (drz >= 1) bodJoy(gq, gp, gp.distanceTo(S.terc.w)); }
+  tercM.material.color.setHex(drz > 0 ? 0xffd040 : 0x30a0ff); tercVnej.material.color.copy(tercM.material.color);
+  tercM.matrix.copy(S.tercM0).multiply(new THREE.Matrix4().makeScale(1.5 - 0.5 * drz, 1.5 - 0.5 * drz, 1.5 - 0.5 * drz)); }
+
+function bodJoy(gq, gp, d) {
+  const fr = S.jBuf.slice(-12), p = new THREE.Vector3(); fr.forEach(x => p.add(x)); p.multiplyScalar(1 / fr.length);
+  S.jArm = false; S.jPosl = { q: gq, p: gp }; S.jBody.push({ p, d }); if (S.jBody.length > 4) S.jBody.shift();
+  const v = S.vysl; let txt;
+  const f = S.jBody.length >= 2 ? proloz(S.jBody.map(b => b.p)) : null;
+  if (f && f.rozpeti >= 0.8 && f.rms < 0.02) { v.D.copy(f.D); v.O.copy(f.O); txt = `Z ${S.jBody.length} vzdáleností: základna i směr ✓`; }
+  else { v.D.copy(p.clone().sub(v.O).normalize()); S.jBody = [S.jBody[S.jBody.length - 1]]; txt = 'Směr ✓ – pro základnu ustup o metr a zamiř znovu'; }
+  ulozJoy(); zprava([`Bod ✓ (${d.toFixed(1)} m)`, txt], '#6fe39a', 3000); }
 
 function snimek(t, frame) {
   if (!frame) return;
@@ -329,8 +367,9 @@ function snimek(t, frame) {
   // zapsání „podržením“: tečka v kroužku a zbraň v klidu ~1,5 s → bod se zapíše sám (puška je v obou rukou)
   const nyni = performance.now(); let drz = 0;
   if (V.rezim === 'terc') snimekTerc(t, frame, ref, hitPose, gs, gM);
+  else if (V.rezim === 'joy') snimekJoy(frame, ref, hitPose, gs, gM, vp0);
   else if (hitPose && gM && !S.sber) { const q = new THREE.Quaternion().setFromRotationMatrix(gM);
-    S.hist.push({ t: nyni, w: S.posledniHit.clone(), q }); while (S.hist.length && nyni - S.hist[0].t > DRZ_MS) S.hist.shift();
+    S.hist.push({ t: nyni, w: S.posledniHit.clone(), q }); while (S.hist.length > 1 && nyni - S.hist[1].t >= DRZ_MS) S.hist.shift();
     const h0 = S.hist[0], klid = S.hist.every(h => h.w.distanceTo(S.posledniHit) < 0.025 && h.q.angleTo(q) < 0.012);
     const novy = S.body.every(b => b.w.distanceTo(S.posledniHit) > 0.45);
     S.blizko = klid && !novy;
@@ -348,10 +387,9 @@ function snimek(t, frame) {
         prepocet(gs); pip(gs); } } }
 
   // tlačítka: A/X = uložit, B/Y = zpět
-  for (const s of (S.sess ? S.sess.inputSources : [])) { const b = s.gamepad && s.gamepad.buttons; if (!b) continue;
+  for (const s of (S.sess && V.rezim !== 'joy' ? S.sess.inputSources : [])) { const b = s.gamepad && s.gamepad.buttons; if (!b) continue;
     const a = !!(b[4] && b[4].pressed), bb = !!(b[5] && b[5].pressed), k = s.handedness;
-    if (a && !S.tl[k + 'a']) uloz(); if (bb && !S.tl[k + 'b'] && V.rezim === 'joy') { S.vysl.D.set(0, 0, -1); S.vysl.O.set(0, 0, 0); S.joyUp.set(0, 1, 0); zprava(['Znovu od ovladače', 'Paprsek zase vychází z ovladače.']); }
-    else if (bb && !S.tl[k + 'b']) { if (S.body.length) { S.body.pop(); if (V.rezim !== 'terc') bodyGrp.remove(bodyGrp.children[bodyGrp.children.length - 1]); prepocet(gs); } else if (V.rezim === 'terc' && S.terc) { S.terc = null; tercM.visible = false; zprava(['Terč zrušen', 'Polož ho znovu pohledem.']); } }
+    if (a && !S.tl[k + 'a']) uloz(); if (bb && !S.tl[k + 'b']) { if (S.body.length) { S.body.pop(); if (V.rezim !== 'terc') bodyGrp.remove(bodyGrp.children[bodyGrp.children.length - 1]); prepocet(gs); } else if (V.rezim === 'terc' && S.terc) { S.terc = null; tercM.visible = false; zprava(['Terč zrušen', 'Polož ho znovu pohledem.']); } }
     S.tl[k + 'a'] = a; S.tl[k + 'b'] = bb; }
 
   // zelený kroužek: kam podle výpočtu míří hlaveň (zkouška shody s laserem)
@@ -374,7 +412,8 @@ function snimek(t, frame) {
   if (!S.hitPohled) hudText(['Brýle neznají stěny místnosti', 'Nastav prostor: Nastavení → Fyzický prostor → Nastavení prostoru.', 'Pak kalibraci spusť znovu.'], '#ffb040');
   else if (S.zpr && performance.now() < S.zpr.do) hudText(S.zpr.r, S.zpr.b);
   else if (!gs) hudText(['Ovladač na zbrani nenalezen', 'Je zapnutý? Volba na stránce: ' + (V.ruka === 'left' ? 'levý' : 'pravý') + '.'], '#ffb040');
-  else if (V.rezim === 'joy') hudText(['Joystick: zelený kroužek na tečku', 'Spoušť + joystick: začátek paprsku dolů na lištu.', osaHit.visible ? 'Pustíš joystick → za chvíli se uloží samo.' : 'Kroužek není na zdi – zamiř na zeď 3–5 m.', 'B/Y = znovu od ovladače · ' + (S.joyK ? 'začíná z uložené' : 'začíná z ovladače')], osaHit.visible ? '#6fe39a' : '#ffb040');
+  else if (V.rezim === 'joy' && !S.terc) hudText(['Připíchni terč na zeď', druhySrc() ? 'Druhým ovladačem namiř na zeď (3–4 m) a zmáčkni spoušť.' : 'Podívej se na zeď a chvíli vydrž.', 'Terč pak zůstane pevně na zdi.', 'X = konec']);
+  else if (V.rezim === 'joy') hudText(['Tečku laseru na terč a drž pušku v klidu', S.jArm ? 'Za 1,5 s klidu se bod zapíše sám (žlutá).' : 'Bod zapsán – pro další s puškou pohni.', 'Joystick = zelený kroužek na tečku · Y + joystick = základna', 'Spoušť 2. ovl. = přesunout terč · X = konec'], '#ffffff');
   else if (V.rezim === 'terc' && !S.terc) hudText(['Polož terč na zeď', 'Podívej se na místo na zdi a chvíli vydrž', '(nebo stiskni spoušť XIAO).', 'Nech si za sebou místo – budeš ustupovat.']);
   else if (V.rezim === 'terc' && (n < 3 || !v || v.uhel > 0.35)) { const c = S.tc, cil = n === 0 ? 'co nejblíž (1–1,5 m)' : n === 1 ? 'doprostřed' : n === 2 ? 'co nejdál' : 'jinou vzdálenost';
     const rada = !c ? 'Zbraň není vidět.' : !c.novy ? 'Tady už bod je – ustup blíž/dál o 0,4 m.' : !c.lic ? 'Líc na pažbu (brýle u zbraně).' : !c.pohl ? 'Dívej se na kroužek.' : !c.klid ? 'Laser do středu kroužku a drž klid…' : 'Drž…';
