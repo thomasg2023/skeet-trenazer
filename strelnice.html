@@ -159,7 +159,7 @@ kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;pad
    STŘELNICE VR – pistole, puška, IPSC, drily, CQB
    Souřadnice: střelec stojí u z=0 a dívá se k -z (dolů po střelnici), y nahoru, metry.
    ========================================================================= */
-const VERZE='2026.12.04-1';
+const VERZE='2026.12.20-1';
 const $=id=>document.getElementById(id), V=THREE.Vector3;
 window.addEventListener('error',e=>{ try{ $('fb').textContent='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); }catch(_){} });
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
@@ -384,14 +384,30 @@ function makeRifle(){ const g=new THREE.Group(), steel=mat(0x2b2f33), poly=mat(0
   const h=box(0.032,0.02,0.02,steel,0,0.048,0.06,g); const kr=new THREE.Mesh(new THREE.TorusGeometry(0.0065,0.003,8,20),steel); kr.position.set(0,0.07,0.06); g.add(kr); box(0.004,0.012,0.006,steel,0,0.0605,0.06,g);   // dioptr – kroužek kolem záměrné
   g.userData={hlaven:0.63, mirH:0.07, typ:'puska'}; return g; }
 const GUNS={pistole:makePistol(), puska:makeRifle()};
+// ---------- KALIBRACE LASEREM (kalibrace.html) – osa hlavně změřená laserem; ve VR se zobrazí jen hlaveň a lišta s mířidly ----------
+const LK=(()=>{ try{ return JSON.parse(localStorage.getItem('skeet-laserkal')||'{}')||{}; }catch(e){ return {}; } })();
+const lkTyp=typ=>{ const k=LK[typ]; return k&&Array.isArray(k.q)&&Array.isArray(k.o)?k:null; };
+function makeLista(typ){ const g=new THREE.Group(), ocel=new THREE.MeshStandardMaterial({color:0x26292d,metalness:0.8,roughness:0.4}), bila=new THREE.MeshBasicMaterial({color:0xffffff});
+  const P=typ==='puska'?{L:0.62,z0:0.12,r:0.009,hl:0.05}:{L:0.2,z0:0.06,r:0.006,hl:0.03};
+  const h=new THREE.Mesh(new THREE.CylinderGeometry(P.r,P.r*1.1,P.L,18),ocel); h.rotation.x=Math.PI/2; h.position.z=P.z0-P.L/2; g.add(h);              // hlaveň v ose laseru
+  const li=new THREE.Mesh(new THREE.BoxGeometry(0.021,0.009,P.L*0.75),ocel); li.position.set(0,P.r+0.0045,P.z0-P.L*0.375); g.add(li);                  // lišta
+  const zm=P.z0-P.L+0.01, hz=P.hl;                                                                                                                       // muška a hledí v ose mířidel (výška hl nad osou)
+  const mu=new THREE.Mesh(new THREE.BoxGeometry(0.003,hz-P.r,0.004),ocel); mu.position.set(0,P.r+(hz-P.r)/2,zm); g.add(mu);
+  const tp=new THREE.Mesh(new THREE.SphereGeometry(0.0014,8,6),bila); tp.position.set(0,hz,zm); g.add(tp);
+  const hl=new THREE.Mesh(new THREE.TorusGeometry(0.0065,0.0025,8,20),ocel); hl.position.set(0,hz,P.z0-0.02); g.add(hl);
+  const nos=new THREE.Mesh(new THREE.BoxGeometry(0.004,hz-0.0065-P.r,0.006),ocel); nos.position.set(0,P.r+(hz-0.0065-P.r)/2,P.z0-0.02); g.add(nos);
+  g.userData={hlaven:P.L-P.z0, mirH:hz+0.02, typ, lista:true}; return g; }
+const GUNS_LK={pistole:makeLista('pistole'), puska:makeLista('puska')};
 let gunRoot=new THREE.Group(); scene.add(gunRoot);
 let gunModel=GUNS.pistole; gunRoot.add(gunModel);
 const OKO=LS.get('st-oko',{p:null,oko:'prave'});
 const OKO_NAD=0.0, OKO_ZA=0.42;  // oko leží v ose mířidel, ~42 cm za muškou pistole / u pušky za dioptrem
 function gunPlace(){ // model zbraně do ruky (VR) nebo před kameru (počítač)
-  const typ=ST.stage?ST.stage.zbran:'pistole'; if(gunModel!==GUNS[typ]){ gunRoot.remove(gunModel); gunModel=GUNS[typ]; gunRoot.add(gunModel); }
+  const typ=ST.stage?ST.stage.zbran:'pistole', lk=ST.inXR?lkTyp(typ):null, chci=lk?GUNS_LK[typ]:GUNS[typ]; if(lk&&(lk.ruka==='left'||lk.ruka==='right')) ST.ruka=lk.ruka;   // zbraň je na tom ovladači, se kterým se kalibrovalo
+  if(gunModel!==chci){ gunRoot.remove(gunModel); gunModel=chci; gunRoot.add(gunModel); }
   const c=gunCtrl(); if(ST.inXR&&c){ if(gunRoot.parent!==c) c.add(gunRoot); gunRoot.position.set(0,0,0); gunRoot.rotation.set(0,0,0);
-    if(OKO.p){ const u=gunModel.userData; gunRoot.position.set(OKO.p[0],OKO.p[1]-u.mirH-OKO_NAD,OKO.p[2]-(typ==='pistole'?OKO_ZA:0.12)); } }
+    if(lk){ gunRoot.position.fromArray(lk.o); gunRoot.quaternion.fromArray(lk.q); }   // laserová kalibrace: osa hlavně přesně podle laseru
+    else if(OKO.p){ const u=gunModel.userData; gunRoot.position.set(OKO.p[0],OKO.p[1]-u.mirH-OKO_NAD,OKO.p[2]-(typ==='pistole'?OKO_ZA:0.12)); } }
   else { if(gunRoot.parent!==camera) camera.add(gunRoot); if(typ==='pistole'){ gunRoot.position.set(0.13,-0.13,-0.42); gunRoot.rotation.set(0.05,0.12,0); } else { gunRoot.position.set(0.14,-0.17,-0.2); gunRoot.rotation.set(0.04,0.06,0); } } }   // na počítači zbraň vpravo dole, míří se červenou tečkou
 function kalibrujOko(){ if(!ST.inXR){ say('Kalibrace zbraně jde jen ve VR se zbraní v držáku'); return; } hidePanel(); let n=3; say('Zalícujte zbraň a srovnejte mířidla – za 3 s se změří poloha oka'); mluv('Zalícujte',{prerusit:true});
   const k=()=>{ if(n>0){ say('Kalibrace za '+n+' s'); n--; setTimeout(k,1000); return; } const c=gunCtrl(); if(!c){ say('Ovladač se zbraní nenalezen'); return; }
@@ -639,7 +655,7 @@ function start(){ audio(); const S=ST.stage; if(!S) return;
   povel(v[0]); setTimeout(()=>{ if(ST.phase!=='ready') return; povel(v[1]); },3000);
   setTimeout(()=>{ if(ST.phase!=='ready') return; povel(v[2]); const d=ST.tlak==='stres'?1000+Math.random()*5000:1000+Math.random()*3000; setTimeout(()=>{ if(ST.phase!=='ready') return; sBeep(); ST.phase='run'; ST.t0=performance.now()/1000; say(S.obrat?'Otočka a střílej!':'Střílej!'); if(S.par){ const t0=ST.t0; setTimeout(()=>{ if(ST.phase==='run'&&ST.t0===t0) sBeep(); },S.par*(ST.tlak==='stres'?0.8:1)*1000); } if(ST.tlak==='zavod') noise(1.2,900,0.18,0.4); },d); },4800); }
 function reload(){ if(ST.reloading||!ST.stage) return; if(ST.mag===ST.magCap){ say('Zásobník je plný'); return; } ST.reloading=performance.now()/1000+(ST.stage.zbran==='puska'?1.6:1.1); sClick(); say('Přebíjím…'); }
-function aim(){ const o=new V(), d=new V(); if(ST.inXR){ const c=gunCtrl(); if(!c) return null; const q=new THREE.Quaternion(); c.getWorldQuaternion(q); d.set(0,0,-1).applyQuaternion(q);
+function aim(){ const o=new V(), d=new V(); if(ST.inXR){ const c=gunCtrl(); if(!c) return null; const q=new THREE.Quaternion(); gunRoot.getWorldQuaternion(q); d.set(0,0,-1).applyQuaternion(q);   // směr hlavně (s laserovou kalibrací natočený podle laseru)
     const mz=new V(0,gunModel.userData.mirH-0.02,-gunModel.userData.hlaven); gunModel.localToWorld(mz); o.copy(mz); if(ST.blePast&&(ST.lag+(ST.lagEv||0))>0&&typeof gunPast==='function'){ const H=gunPast(ST.lag+(ST.lagEv||0)); if(H){ o.copy(H.o); d.copy(H.d); } } }
   else { camera.getWorldPosition(o); camera.getWorldDirection(d); }
   const right=new V().crossVectors(d,new V(0,1,0)).normalize(); d.applyAxisAngle(right,ST.recoil).normalize();
@@ -1242,7 +1258,7 @@ model('pistole_sluzebni').then(m=>{ if(!m) return; const g=GUNS.pistole; for(con
 ST.lag=LS.get('st-lag',40); ST.blePast=false; let spoustTep=0, spoustBat=null;
 const GUNH=[];
 function gunHistTick(){ if(!ST.inXR) { GUNH.length=0; return; } const c=gunCtrl(); if(!c) return;
-  const q=new THREE.Quaternion(); c.getWorldQuaternion(q); const d=new V(0,0,-1).applyQuaternion(q);
+  const q=new THREE.Quaternion(); gunRoot.getWorldQuaternion(q); const d=new V(0,0,-1).applyQuaternion(q);
   const o=new V(0,gunModel.userData.mirH-0.02,-gunModel.userData.hlaven); gunModel.localToWorld(o);
   const t=performance.now(); GUNH.push({t,o,d}); while(GUNH.length&&t-GUNH[0].t>500) GUNH.shift(); }
 function gunPast(ms){ if(!GUNH.length) return null; const T=performance.now()-ms; let b=GUNH[0]; for(const h of GUNH){ if(h.t<=T) b=h; else break; } return b; }

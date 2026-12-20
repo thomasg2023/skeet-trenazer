@@ -561,7 +561,7 @@ const st={vid:true,ukVrh:true,auto:false,autoPause:4,autoT:0,hand:'right',wind:1
   stats:[...Array(8)].map(()=>({H:[0,0],L:[0,0],D:[0,0],T:[0,0],W:[0,0],lead:[],leadT:[]})),disc:'skeet',trapKind:'at',trapArc:90,ataYd:16,terc:'standard',pts:0,noBird:false,lastMsg:'Mezerník = terč, klik = výstřel',pullHits:0,pullCount:0,pullMode:'H',prog:'volny',progI:0,progHits:0,progN:0,shotN:0,_prog:false,unlim:true};
 try{ if(localStorage.getItem('skeet-unlim')==='0') st.unlim=false; }catch(e){}
 window._dbg={st};
-const VERZE='1.1.2 (2026.12.07)';
+const VERZE='1.2.0 (2026.12.20)';
 // chyba v programu: ukázat i s verzí, ať jde dohledat
 window.addEventListener('error',e=>{ try{ const m='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); console.error(m); const f=document.getElementById('fb'); if(f) f.textContent=m; }catch(_){} });
 st.squad=[]; st.sq=0;
@@ -1539,6 +1539,15 @@ const _setStationP=setStation; setStation=function(i){ _setStationP(i); if(st.di
   else if(st.disc==='trap'&&st.trapKind==='compak'){ const S=COMPAK_ST[st.station]; say(`Compak – stanoviště ${st.station+1}: `+S.menu.map(m=>m.length===1?m[0]:m[0]+'+'+m[1]+(m[2]==='sim'?' současně':' na ránu')).join(', ')); }
   else if(st.disc==='trap'&&st.trapKind==='lov'){ say(`${LOV_ST[st.station].n} · ${LOV_DRUH[st.lovDruh].n}`); } };
 window._gunDbg={GUN_MODELY:()=>GUN_MODELY,makeGun:id=>makeGun(id),makeClay:()=>makeClay()};
+// ---------- KALIBRACE LASEREM (kalibrace.html) – osa hlavně změřená laserem; zobrazí se jen hlaveň s lištou ----------
+const LKB=(()=>{ try{ const k=(JSON.parse(localStorage.getItem('skeet-laserkal')||'{}')||{}).brok; return k&&Array.isArray(k.q)&&Array.isArray(k.o)?k:null; }catch(e){ return null; } })();
+if(LKB){ st.hand=LKB.ruka==='left'?'left':'right'; }
+function makeHlavenLista(){ const g=new THREE.Group(), ocel=new THREE.MeshStandardMaterial({color:0x2a2d31,metalness:0.8,roughness:0.35}), mosaz=new THREE.MeshBasicMaterial({color:0xf3e2a0});
+  const h=new THREE.Mesh(new THREE.CylinderGeometry(0.0095,0.0105,0.86,20),ocel); h.rotation.x=Math.PI/2; h.position.z=-0.33; g.add(h);   // hlaveň: od ovladače 10 cm dozadu, 76 cm dopředu
+  const lista=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.004,0.84),ocel); lista.position.set(0,0.0125,-0.33); g.add(lista);           // ventilovaná lišta
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.0018,10,8),mosaz); m.position.set(0,0.0165,-0.752); g.add(m);                         // muška
+  g.userData.lista=true; return g; }
+if(LKB){ const _mg=makeGun; makeGun=function(id){ return makeHlavenLista(); }; }
 function makeLaser(){const l=new THREE.Mesh(new THREE.CylinderGeometry(0.0015,0.0015,60,4),new THREE.MeshBasicMaterial({color:0xff3b2f,transparent:true,opacity:0.5}));
   l.rotation.x=Math.PI/2; l.position.z=-30.76; l.visible=false; return l;}
 
@@ -1654,6 +1663,7 @@ function applyCorr(){ const cq=new THREE.Quaternion().setFromEuler(corrEuler());
 // vykreslí tak, aby lišta vedla přímo pod okem (stejný obraz při míření jako se skutečnou zbraní).
 // kalibrace dotykem: kde je na ovladači v držáku osa hlavně (KAL.q = natočení, KAL.p = posun skupiny zbraně v souřadnicích ovladače)
 const KAL={q:null,p:null,delka:null}; try{ const o=JSON.parse(localStorage.getItem('skeet-kal')||'null'); if(o&&Array.isArray(o.q)&&Array.isArray(o.p)){ KAL.q=o.q; KAL.p=o.p; KAL.delka=o.delka||null; } }catch(e){}
+if(typeof LKB!=='undefined'&&LKB){ KAL.q=LKB.q.slice(); KAL.p=LKB.o.slice(); corr.yaw=0; corr.pitch=0; }   // laserová kalibrace má přednost (jen v paměti – uložená skeet-kal zůstává)
 function kalSave(){ try{ localStorage.setItem('skeet-kal',JSON.stringify(KAL)); }catch(e){} }
 const KALQ=()=>KAL.q?new THREE.Quaternion().fromArray(KAL.q):new THREE.Quaternion();
 const OSA={p:null,oko:'prave'}; try{ const o=JSON.parse(localStorage.getItem('skeet-osa')||'null'); if(o){ if(Array.isArray(o.p)) OSA.p=o.p; if(o.oko==='leve') OSA.oko='leve'; } }catch(e){}

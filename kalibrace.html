@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kalibrace zbraně laserem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#eef0ec; --surface:#ffffff; --fg:#1a211d; --muted:#5d6a62; --line:#d4dbd5;
+  --acc:#c4452b; --acc-fg:#ffffff; --acc2:#1f4a37; --chip:#e3e8e2; --sel:#fbe9e4; --ok:#1f7a4a; --warn:#a66a00;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101512; --surface:#17201b; --fg:#e5ebe7; --muted:#98a69d; --line:#2b3a32;
+  --acc:#ef6a4a; --acc-fg:#160c09; --acc2:#7fc39c; --chip:#22302a; --sel:#3a221b; --ok:#6fd09a; --warn:#e0b14a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101512; --surface:#17201b; --fg:#e5ebe7; --muted:#98a69d; --line:#2b3a32;
+  --acc:#ef6a4a; --acc-fg:#160c09; --acc2:#7fc39c; --chip:#22302a; --sel:#3a221b; --ok:#6fd09a; --warn:#e0b14a; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a.back{color:var(--muted);text-decoration:none;font:600 14px var(--body)}
+h1{font:700 clamp(30px,7vw,44px)/1 var(--display);margin:8px 0 0}
+h1 span{color:var(--acc)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:16px;min-width:0}
+.card h2{font:700 24px/1 var(--display);margin:0}
+.card p{margin:0;color:var(--muted)}
+.kick{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.choice.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choice button{background:var(--surface);color:var(--fg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.choice button .t{display:block;font:700 22px/1.05 var(--display)}
+.choice button .s{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.choice button[aria-pressed="true"]{border-color:var(--acc);background:var(--sel)}
+ol.kroky{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+ol.kroky li::marker{font:700 16px var(--display);color:var(--acc)}
+.start{display:block;width:100%;text-align:center;background:var(--acc);color:var(--acc-fg);font:700 26px var(--display);letter-spacing:.06em;padding:12px;border-radius:10px;border:0;cursor:pointer}
+.start:disabled{opacity:.4;cursor:not-allowed}
+.btn{display:inline-block;background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font:600 14px var(--body);cursor:pointer}
+.warn{border-left:4px solid var(--warn);padding-left:10px}
+.msg{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.n{font-family:var(--mono);white-space:nowrap}
+.tw{overflow-x:auto}
+.ok{color:var(--ok)} .bad{color:var(--acc)}
+@media (max-width:480px){.choice{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Trenažér</a>
+  <h1>Kalibrace zbraně <span>laserem</span></h1>
+
+  <div class="card">
+    <span class="kick">1 · Co kalibruješ</span>
+    <div class="choice" id="cTyp">
+      <button type="button" data-v="puska"><span class="t">Puška</span><span class="s">kulová střelnice</span></button>
+      <button type="button" data-v="pistole"><span class="t">Pistole</span><span class="s">kulová střelnice</span></button>
+      <button type="button" data-v="brok"><span class="t">Brokovnice</span><span class="s">skeet, trap, …</span></button>
+    </div>
+    <span class="kick" style="margin-top:6px">Ovladač na zbrani</span>
+    <div class="choice two" id="cRuka">
+      <button type="button" data-v="right"><span class="t">Pravý</span><span class="s">pravý ovladač je v držáku na zbrani</span></button>
+      <button type="button" data-v="left"><span class="t">Levý</span><span class="s">levý ovladač je v držáku na zbrani</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="kick">2 · Jak to proběhne</span>
+    <ol class="kroky">
+      <li>Laser pevně na hlaveň, rovnoběžně s osou (jako při zastřelování). Ovladač v držáku na zbrani.</li>
+      <li>V brýlích se zapne průhled – vidíš skutečnou místnost a červenou tečku laseru.</li>
+      <li>Kam se podíváš, tam se na zdi ukáže <b>kroužek</b>. Namiř zbraň na zeď, podívej se na tečku, dej ji do kroužku a zmáčkni <b>spoušť na volném ovladači</b>.</li>
+      <li>Zopakuj 4–6× na <b>různě vzdálená místa</b>: blízko (podlaha 1–2 m před tebou), daleko (protější zeď), strop. Zbraň drž rovně, nenakláněj ji.</li>
+      <li>Po 3 bodech se ukáže <b>zelený kroužek</b> – tam podle výpočtu míří hlaveň. Musí sedět na červené tečce, kamkoli zbraň natočíš.</li>
+      <li><b>A / X</b> = uložit a konec · <b>B / Y</b> = smazat poslední bod.</li>
+    </ol>
+    <p class="warn">Laser nikdy nemiř na lidi, zvířata, zrcadla ani okna – brýle oči před odrazem nechrání. Kalibrace potřebuje v brýlích nastavený prostor místnosti (Nastavení → Fyzický prostor → Nastavení prostoru).</p>
+  </div>
+
+  <div class="card">
+    <button class="start" id="startBtn" type="button">Spustit kalibraci</button>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card">
+    <span class="kick">Uložené kalibrace</span>
+    <div class="tw"><table><thead><tr><th>Zbraň</th><th>Kdy</th><th>Body</th><th>Přesnost</th><th></th></tr></thead><tbody id="ulozene"></tbody></table></div>
+    <p>Kalibrace platí pro tenhle prohlížeč (v Questu) a použije se automaticky ve střelnici – zobrazí se jen lišta a hlaveň v ose, kterou laser změřil.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const LSK = 'skeet-laserkal';
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const NAZEV = { puska: 'Puška', pistole: 'Pistole', brok: 'Brokovnice' };
+
+// výchozí volby: #puska / #pistole / #brok z průvodce, ruka podle nastavení střelnic
+const V = { typ: (['puska', 'pistole', 'brok'].includes(location.hash.slice(1)) ? location.hash.slice(1) : lsGet('kal-typ', 'puska')),
+            ruka: lsGet('kal-ruka', lsGet('st-ruka', 'right')) };
+function seg(id, key) { const el = $(id);
+  const draw = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === V[key]));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; V[key] = b.dataset.v; lsSet(key === 'typ' ? 'kal-typ' : 'kal-ruka', V[key]); draw(); });
+  draw(); }
+seg('cTyp', 'typ'); seg('cRuka', 'ruka');
+
+function vypisUlozene() { const K = lsGet(LSK, {}), tb = $('ulozene'); tb.innerHTML = '';
+  const typy = Object.keys(NAZEV).filter(t => K[t]);
+  if (!typy.length) { tb.innerHTML = '<tr><td colspan="5">Zatím žádná.</td></tr>'; return; }
+  for (const t of typy) { const k = K[t], tr = document.createElement('tr');
+    tr.innerHTML = `<td>${NAZEV[t]} <small>(${k.ruka === 'left' ? 'levý' : 'pravý'})</small></td><td class="n">${new Date(k.datum).toLocaleDateString('cs-CZ')}</td><td class="n">${k.n}</td>` +
+      `<td class="n ${k.uhel <= 0.25 ? 'ok' : 'bad'}">±${k.uhel.toFixed(2)}° · ${Math.round(k.rms * 1000)} mm</td><td><button class="btn" type="button" data-t="${t}">Smazat</button></td>`;
+    tb.appendChild(tr); }
+  tb.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => { const K2 = lsGet(LSK, {}); delete K2[b.dataset.t]; lsSet(LSK, K2); vypisUlozene(); }); }
+vypisUlozene();
+
+/* ================= VÝPOČET =================
+   Laserová tečka leží na ose hlavně. Bod na zdi (z pohledu brýlí) převedený do souřadnic ovladače na zbrani
+   leží v těchto souřadnicích vždy na téže přímce – na ose hlavně. Proložením přímky body (různě daleko)
+   dostaneme směr osy D a bod na ose O (nejbližší k ovladači) v souřadnicích ovladače. */
+function proloz(pts) {
+  const n = pts.length; if (n < 2) return null;
+  const c = new THREE.Vector3(); pts.forEach(p => c.add(p)); c.multiplyScalar(1 / n);
+  const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += d[i] * d[j]; }
+  let v = c.clone().normalize(); if (!isFinite(v.x)) v.set(0, 0, -1);
+  for (let k = 0; k < 60; k++) { const w = new THREE.Vector3(C[0][0] * v.x + C[0][1] * v.y + C[0][2] * v.z, C[1][0] * v.x + C[1][1] * v.y + C[1][2] * v.z, C[2][0] * v.x + C[2][1] * v.y + C[2][2] * v.z);
+    if (w.lengthSq() < 1e-12) break; v = w.normalize(); }
+  if (v.dot(c) < 0) v.negate();                       // osa míří od ovladače k bodům
+  let lo = 1e9, hi = -1e9, s2 = 0;
+  for (const p of pts) { const q = p.clone().sub(c), t = q.dot(v); lo = Math.min(lo, t); hi = Math.max(hi, t); s2 += q.sub(v.clone().multiplyScalar(t)).lengthSq(); }
+  const rms = Math.sqrt(s2 / Math.max(1, n - 2)), rozpeti = hi - lo;
+  const O = c.clone().sub(v.clone().multiplyScalar(c.dot(v)));   // bod osy nejblíž ovladači
+  const uhel = rozpeti > 0.05 ? Math.atan2(2 * rms, rozpeti) * 180 / Math.PI : 99;
+  return { D: v, O, rms, rozpeti, uhel }; }
+
+/* ================= VR / PRŮHLED ================= */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(1); renderer.xr.enabled = true; renderer.domElement.style.display = 'none'; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.01, 50); scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1));
+const krouzekGeo = new THREE.RingGeometry(0.018, 0.026, 40);
+function krouzek(barva) { const m = new THREE.Mesh(krouzekGeo, new THREE.MeshBasicMaterial({ color: barva, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.95 }));
+  m.renderOrder = 10; m.matrixAutoUpdate = false; m.visible = false;
+  const kriz = new THREE.Mesh(new THREE.PlaneGeometry(0.003, 0.03), m.material); m.add(kriz); const k2 = kriz.clone(); k2.rotation.z = Math.PI / 2; m.add(k2);
+  scene.add(m); return m; }
+const pohled = krouzek(0x30d0ff), osaHit = krouzek(0x30ff60);
+osaHit.scale.setScalar(1.4);
+const bodyGrp = new THREE.Group(); scene.add(bodyGrp);
+const osaCara = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 8), new THREE.MeshBasicMaterial({ color: 0x30ff60, transparent: true, opacity: 0.7 }));
+osaCara.visible = false; scene.add(osaCara);
+
+// HUD – text před očima
+const hudC = document.createElement('canvas'); hudC.width = 1024; hudC.height = 360;
+const hudT = new THREE.CanvasTexture(hudC);
+const hud = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.197), new THREE.MeshBasicMaterial({ map: hudT, transparent: true, depthTest: false }));
+hud.position.set(0, -0.2, -0.75); hud.rotation.x = -0.25; hud.renderOrder = 20; camera.add(hud);
+let hudLast = '';
+function hudText(radky, barva) { const t = radky.join('\n') + (barva || ''); if (t === hudLast) return; hudLast = t;
+  const g = hudC.getContext('2d'); g.clearRect(0, 0, 1024, 360);
+  g.fillStyle = 'rgba(10,16,13,0.82)'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 1024, 360, 28) : g.rect(0, 0, 1024, 360); g.fill();
+  g.textBaseline = 'top'; radky.forEach((r, i) => { g.fillStyle = i === 0 ? (barva || '#ffffff') : '#cfdad3'; g.font = (i === 0 ? '700 54px' : '500 38px') + ' "IBM Plex Sans", Arial, sans-serif'; g.fillText(r, 32, 24 + (i === 0 ? 0 : 20 + i * 52), 960); });
+  hudT.needsUpdate = true; }
+
+const S = { sess: null, ref: null, viewer: null, hitPohled: null, hitOsa: null, body: [], sber: null, vysl: null, tl: {}, posledniHit: null, ulozeno: false };
+
+function zprava(r, b, ms) { S.zpr = { r, b: b || '#ffb040', do: performance.now() + (ms || 2500) }; }
+function zbranSrc() { if (!S.sess) return null; for (const s of S.sess.inputSources) if (s.handedness === V.ruka && s.targetRaySpace) return s; return null; }
+
+async function start() {
+  $('msg').textContent = '';
+  if (!navigator.xr) { $('msg').textContent = 'Tenhle prohlížeč neumí VR – otevři stránku v prohlížeči v brýlích Quest.'; return; }
+  let ok = false; try { ok = await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) {}
+  if (!ok) { $('msg').textContent = 'Průhled (AR) tu není k dispozici – otevři stránku v Questu 3.'; return; }
+  let s; try { s = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['local-floor'] }); }
+  catch (e) { $('msg').textContent = 'Průhled se nespustil: ' + (e && e.message ? e.message : e) + '. Zkontroluj, že je v brýlích nastavený prostor místnosti.'; return; }
+  S.sess = s; S.body = []; S.vysl = null; S.ulozeno = false; S.hitOsa = null; bodyGrp.clear(); hudLast = '';
+  renderer.xr.setReferenceSpaceType('local-floor');
+  try { await renderer.xr.setSession(s); } catch (e) { renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s); }
+  S.ref = renderer.xr.getReferenceSpace();
+  S.viewer = await s.requestReferenceSpace('viewer');
+  try { S.hitPohled = await s.requestHitTestSource({ space: S.viewer }); } catch (e) { S.hitPohled = null; }
+  s.addEventListener('select', e => { if (e.inputSource && e.inputSource.handedness !== V.ruka) zachyt(); else if (!S.sess.inputSources || [...S.sess.inputSources].length < 2) zachyt(); });
+  s.addEventListener('end', konecSezeni);
+  renderer.setAnimationLoop(snimek);
+}
+$('startBtn').onclick = start;
+
+function konecSezeni() { renderer.setAnimationLoop(null); const v = S.vysl, ul = S.ulozeno;
+  try { S.hitPohled && S.hitPohled.cancel(); S.hitOsa && S.hitOsa.cancel(); } catch (e) {}
+  S.sess = null; S.hitPohled = null; S.hitOsa = null;
+  $('msg').textContent = ul ? `Uloženo: ${NAZEV[V.typ]} · ${S.body.length} bodů · přesnost ±${v.uhel.toFixed(2)}°. Ve střelnici se použije automaticky.` : 'Kalibrace ukončena bez uložení.';
+  vypisUlozene(); }
+
+// zachycení bodu: 12 snímků zprůměrovat (bod na zdi i poloha ovladače), ať se neprojeví třes
+function zachyt() { if (S.sber) return; if (!S.posledniHit) { zprava(['Kroužek není na zdi', 'Podívej se na tečku na zdi – kroužek se musí ukázat.']); return; }
+  if (!zbranSrc()) { zprava(['Ovladač na zbrani nenalezen', 'Zkontroluj volbu pravý/levý na stránce.']); return; }
+  S.sber = { pts: [], n: 0 }; }
+
+function snimek(t, frame) {
+  if (!frame) return;
+  const ref = S.ref; let hitPose = null;
+  // kroužek tam, kam se díváš
+  if (S.hitPohled) { const r = frame.getHitTestResults(S.hitPohled); if (r.length) hitPose = r[0].getPose(ref); }
+  if (hitPose) { pohled.matrix.fromArray(hitPose.transform.matrix).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); pohled.visible = true;
+    S.posledniHit = new THREE.Vector3(hitPose.transform.position.x, hitPose.transform.position.y, hitPose.transform.position.z); }
+  else { pohled.visible = false; S.posledniHit = null; }
+
+  const gs = zbranSrc(); const gp = gs ? frame.getPose(gs.targetRaySpace, ref) : null;
+  const gM = gp ? new THREE.Matrix4().fromArray(gp.transform.matrix) : null;
+
+  // sběr bodu
+  if (S.sber) { if (hitPose && gM) { const p = S.posledniHit.clone().applyMatrix4(gM.clone().invert()); S.sber.pts.push(p);
+      const u = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(gM).invert()); (S.sber.ups = S.sber.ups || []).push(u); S.sber.w = S.posledniHit.clone(); }
+    if (++S.sber.n >= 12) { const sb = S.sber; S.sber = null;
+      if (sb.pts.length < 8) zprava(['Bod se nepovedl', 'Drž kroužek na tečce a zbraň v klidu, zkus znovu.']);
+      else { const p = new THREE.Vector3(), u = new THREE.Vector3(); sb.pts.forEach(x => p.add(x)); sb.ups.forEach(x => u.add(x)); p.multiplyScalar(1 / sb.pts.length);
+        S.body.push({ p, u: u.normalize(), w: sb.w }); const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa030, depthTest: false })); m.position.copy(sb.w); m.renderOrder = 9; bodyGrp.add(m);
+        prepocet(gs); pip(gs); } } }
+
+  // tlačítka: A/X = uložit, B/Y = zpět
+  for (const s of (S.sess ? S.sess.inputSources : [])) { const b = s.gamepad && s.gamepad.buttons; if (!b) continue;
+    const a = !!(b[4] && b[4].pressed), bb = !!(b[5] && b[5].pressed), k = s.handedness;
+    if (a && !S.tl[k + 'a']) uloz(); if (bb && !S.tl[k + 'b']) { if (S.body.length) { S.body.pop(); bodyGrp.remove(bodyGrp.children[bodyGrp.children.length - 1]); prepocet(gs); } }
+    S.tl[k + 'a'] = a; S.tl[k + 'b'] = bb; }
+
+  // zelený kroužek: kam podle výpočtu míří hlaveň (zkouška shody s laserem)
+  osaHit.visible = false; osaCara.visible = false;
+  if (S.vysl && S.hitOsa) { const r = frame.getHitTestResults(S.hitOsa); if (r.length) { const hp = r[0].getPose(ref);
+      osaHit.matrix.fromArray(hp.transform.matrix).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); osaHit.visible = true;
+      if (gM) { const a = S.vysl.O.clone().applyMatrix4(gM), b = new THREE.Vector3(hp.transform.position.x, hp.transform.position.y, hp.transform.position.z), L = a.distanceTo(b);
+        osaCara.position.copy(a).add(b).multiplyScalar(0.5); osaCara.scale.set(1, L, 1); osaCara.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); osaCara.visible = true; } } }
+
+  // text
+  const n = S.body.length, v = S.vysl;
+  if (!S.hitPohled) hudText(['Brýle neznají stěny místnosti', 'Nastav prostor: Nastavení → Fyzický prostor → Nastavení prostoru.', 'Pak kalibraci spusť znovu.'], '#ffb040');
+  else if (S.zpr && performance.now() < S.zpr.do) hudText(S.zpr.r, S.zpr.b);
+  else if (!gs) hudText(['Ovladač na zbrani nenalezen', 'Je zapnutý? Volba na stránce: ' + (V.ruka === 'left' ? 'levý' : 'pravý') + '.'], '#ffb040');
+  else if (n < 3) hudText([`Bod ${n + 1}: tečku do modrého kroužku`, 'Spoušť na volném ovladači = zapsat bod.', 'Střídej blízko (podlaha) a daleko (zeď, strop).', 'B/Y = smazat poslední bod']);
+  else if (!v || v.rozpeti < 1.0) hudText([`${n} bodů – potřebuju různé vzdálenosti`, `Body jsou jen ${v ? v.rozpeti.toFixed(1) : 0} m od sebe (po ose).`, 'Přidej bod na podlaze blízko i na vzdálené zdi.'], '#ffb040');
+  else hudText([`${n} bodů · přesnost ±${v.uhel.toFixed(2)}°`, v.uhel <= 0.25 ? 'Zelený kroužek má sedět na tečce.' : 'Ještě 1–2 body jinam (zlepší přesnost).', 'A/X = uložit a konec · B/Y = zpět', `odchylka bodů ${Math.round(v.rms * 1000)} mm`], v.uhel <= 0.25 ? '#6fe39a' : '#ffffff');
+  renderer.render(scene, camera);
+}
+
+async function prepocet(gs) {
+  S.vysl = S.body.length >= 3 ? proloz(S.body.map(b => b.p)) : null;
+  try { S.hitOsa && S.hitOsa.cancel(); } catch (e) {} S.hitOsa = null;
+  if (S.vysl && gs && S.sess) { const O = S.vysl.O, D = S.vysl.D;
+    try { S.hitOsa = await S.sess.requestHitTestSource({ space: gs.targetRaySpace, offsetRay: new XRRay({ x: O.x, y: O.y, z: O.z, w: 1 }, { x: D.x, y: D.y, z: D.z, w: 0 }) }); } catch (e) { S.hitOsa = null; } } }
+
+function pip(gs) { try { const h = gs && gs.gamepad && gs.gamepad.hapticActuators && gs.gamepad.hapticActuators[0]; if (h && h.pulse) h.pulse(0.6, 40); } catch (e) {}
+  for (const s of (S.sess ? S.sess.inputSources : [])) if (s !== gs) { try { const h = s.gamepad && s.gamepad.hapticActuators && s.gamepad.hapticActuators[0]; if (h && h.pulse) h.pulse(0.6, 40); } catch (e) {} } }
+
+function uloz() { const v = S.vysl;
+  if (!v || v.rozpeti < 1.0) { zprava(['Ještě nejde uložit', 'Potřebuju aspoň 3 body v různé vzdálenosti.']); return; }
+  // „nahoru“ zbraně = průměrná svislice během měření (zbraň držena rovně), kolmo k ose
+  const u = new THREE.Vector3(); S.body.forEach(b => u.add(b.u)); u.sub(v.D.clone().multiplyScalar(u.dot(v.D))).normalize();
+  const z = v.D.clone().negate(), x = new THREE.Vector3().crossVectors(u, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  const K = lsGet(LSK, {});
+  K[V.typ] = { d: v.D.toArray(), o: v.O.toArray(), u: y.toArray(), q: q.toArray(), ruka: V.ruka, n: S.body.length, rms: v.rms, rozpeti: v.rozpeti, uhel: v.uhel, datum: Date.now() };
+  lsSet(LSK, K); S.ulozeno = true; zprava(['Uloženo ✓', 'Ve střelnici se použije automaticky.'], '#6fe39a', 5000);
+  setTimeout(() => { try { S.sess && S.sess.end(); } catch (e) {} }, 1200); }
+</script>
+</body>
+</html>

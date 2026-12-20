@@ -74,6 +74,11 @@ dl.ev dd{margin:0;color:var(--muted)}
 .links a{display:block;padding:10px 0;border-bottom:1px solid var(--line);color:var(--fg);text-decoration:none;font-weight:600}
 .links a small{display:block;font-weight:400;color:var(--muted)}
 .links a:last-child{border-bottom:0}
+.kal{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.kal-t{display:flex;flex-direction:column;min-width:0}
+.kal-t span{color:var(--muted);font-size:13px}
+.kal-t span.ok{color:var(--acc2)}
+.kal .btn{align-self:center;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -99,6 +104,11 @@ dl.ev dd{margin:0;color:var(--muted)}
         <button type="button" data-v="brok"><span class="t">Brokovnice</span><span class="s">hodnotí se pohyb – švih, předstih, reakce</span></button>
         <button type="button" data-v="kul"><span class="t">Kulová</span><span class="s">pistole a puška – hodnotí se okamžik výstřelu</span></button>
       </div></div>
+
+    <div class="kal" id="kalRow" hidden>
+      <div class="kal-t"><b>Kalibrace zbraně laserem</b><span id="kalStav">nezkalibrováno</span></div>
+      <a class="btn" id="kalBtn" href="kalibrace.html">Zkalibrovat</a>
+    </div>
 
     <div class="step"><p class="q"><b id="nDisc">4</b>Disciplína</p>
       <div id="discList"></div></div>
@@ -151,6 +161,7 @@ dl.ev dd{margin:0;color:var(--muted)}
     <div class="card"><span class="kick">VR</span><h2>Prostředí a kalibrace</h2>
       <p>Krajina, světlo, počasí, čok, kalibrace zbraně a zpoždění spouště se nastavují přímo ve střelnici – jsou u každé zvlášť.</p>
       <div class="links">
+        <a href="kalibrace.html">Kalibrace zbraně laserem (Quest 3)<small>laser na hlaveň, tečku na zdi do kroužku – osa hlavně přesně, zvládneš sám</small></a>
         <a href="brokovnice.html">Seřízení brokovnice (Quest 3)<small>Moje zbraně · Seřídit zbraň: zalícování a doladění páčkami, aby virtuální hlaveň ležela na skutečné</small></a>
         <a href="brokovnice.html">Brokovnice – nastavení<small>krajina, světlo, čok, korekce na tabuli</small></a>
         <a href="kulove.html">Pistole a puška – nastavení<small>prostředí, denní doba, psychický tlak, ruka, postavy</small></a>
@@ -176,7 +187,7 @@ dl.ev dd{margin:0;color:var(--muted)}
 </nav>
 
 <script>
-const VERZE='2026.12.07-2';
+const VERZE='2026.12.20-1';
 document.getElementById('ver').textContent='verze '+VERZE;
 const $=id=>document.getElementById(id);
 
@@ -260,6 +271,12 @@ function render(){
       b.innerHTML=d.n+(d.s?`<small>${d.s}</small>`:''); w.appendChild(b); }
     box.appendChild(w); }
   // START
+  { const r=$('kalRow'); r.hidden = !(V.kde==='doma' && V.zbran);   // kalibrace laserem – jen doma (VR)
+    if(!r.hidden){ let K={}; try{ K=JSON.parse(localStorage.getItem('skeet-laserkal')||'{}')||{}; }catch(e){}
+      const typy=V.zbran==='brok'?['brok']:['puska','pistole'], hot=typy.filter(t=>K[t]), naz={brok:'brokovnice',puska:'puška',pistole:'pistole'};
+      $('kalStav').textContent = hot.length ? 'zkalibrováno: '+hot.map(t=>naz[t]+' (±'+K[t].uhel.toFixed(2)+'°)').join(', ') : 'nezkalibrováno – virtuální hlaveň nemusí sedět na skutečné';
+      $('kalStav').className = hot.length ? 'ok' : '';
+      $('kalBtn').textContent = hot.length ? 'Znovu' : 'Zkalibrovat'; $('kalBtn').href='kalibrace.html#'+(V.zbran==='brok'?'brok':'puska'); } }
   const f=najdi(V.disc), ok=!!f && (V.kde==='strelnice' || !!V.vstup), go=$('goBtn'), tips=[];
   if(!ok){ $('goSum').textContent = !V.kde?'Vyber, kde jsi':V.kde==='doma'&&!V.vstup?'Vyber, čím střílíš':!V.zbran?'Vyber zbraň':'Vyber disciplínu';
     go.setAttribute('aria-disabled','true'); go.removeAttribute('href'); $('goTips').innerHTML=''; return; }
