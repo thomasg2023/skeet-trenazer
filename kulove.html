@@ -159,7 +159,7 @@ kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;pad
    STŘELNICE VR – pistole, puška, IPSC, drily, CQB
    Souřadnice: střelec stojí u z=0 a dívá se k -z (dolů po střelnici), y nahoru, metry.
    ========================================================================= */
-const VERZE='2026.12.20-2';
+const VERZE='2026.12.20-3';
 const $=id=>document.getElementById(id), V=THREE.Vector3;
 window.addEventListener('error',e=>{ try{ $('fb').textContent='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); }catch(_){} });
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
@@ -386,7 +386,8 @@ function makeRifle(){ const g=new THREE.Group(), steel=mat(0x2b2f33), poly=mat(0
 const GUNS={pistole:makePistol(), puska:makeRifle()};
 // ---------- KALIBRACE LASEREM (kalibrace.html) – osa hlavně změřená laserem; ve VR se zobrazí jen hlaveň a lišta s mířidly ----------
 const LK=(()=>{ try{ return JSON.parse(localStorage.getItem('skeet-laserkal')||'{}')||{}; }catch(e){ return {}; } })();
-const lkTyp=typ=>{ const k=LK[typ]; return k&&Array.isArray(k.q)&&Array.isArray(k.o)?k:null; };
+const lkOk=k=>k&&Array.isArray(k.q)&&Array.isArray(k.o)?k:null;
+const lkTyp=typ=>lkOk(LK[typ])||lkOk(LK[typ==='pistole'?'puska':'pistole']);   // ovladač je v jednom držáku – kalibrace jedné zbraně platí i pro druhou, dokud nemá vlastní
 function makeLista(typ){ const g=new THREE.Group(), ocel=new THREE.MeshStandardMaterial({color:0x26292d,metalness:0.8,roughness:0.4}), bila=new THREE.MeshBasicMaterial({color:0xffffff});
   const P=typ==='puska'?{L:0.62,z0:0.12,r:0.009,hl:0.05}:{L:0.2,z0:0.06,r:0.006,hl:0.03};
   const h=new THREE.Mesh(new THREE.CylinderGeometry(P.r,P.r*1.1,P.L,18),ocel); h.rotation.x=Math.PI/2; h.position.z=P.z0-P.L/2; g.add(h);              // hlaveň v ose laseru
@@ -497,7 +498,8 @@ function biatlonTerc(x,y,z,r,name){ const g=new THREE.Group(); const m=new THREE
   const t={typ:'biatlon',m,g,kl,hits:[],down:false,name, score(){ return {pts:1,zona:'zásah'}; }}; m.userData.t=t; kl.userData.t=t; TG.push(t); return t; }
 
 /* ================= CVIČENÍ (disciplíny) ================= */
-function startPos(x,z,yaw){ dolly.position.set(x,0,z); dolly.rotation.y=yaw||0; ST.yaw=0; ST.pitch=0; }
+function startPos(x,z,yaw){ dolly.position.set(x,0,z); dolly.rotation.y=yaw||0; ST.yaw=0; ST.pitch=0;
+  if(ST.inXR){ dolly.updateMatrixWorld(true); const h=new V(); camera.getWorldPosition(h); dolly.position.x+=x-h.x; dolly.position.z+=z-h.z; } }   // VR: hlava přesně na startu, ať hráč nestojí ve zdi
 const face=(tx,tz,px,pz)=>Math.atan2(px-tx,pz-tz);   // natočení terče čelem k bodu (px,pz)
 const STAGES=[
  // ---------- MÍŘENÁ ----------
@@ -2209,7 +2211,8 @@ document.addEventListener('mousemove',e=>{ if(document.pointerLockElement!==rend
 function koliduje(x,z){ for(const w of WALLS){ const p=w.position, a=-w.rotation.y, dx=x-p.x, dz=z-p.z, lx=dx*Math.cos(a)+dz*Math.sin(a), lz=-dx*Math.sin(a)+dz*Math.cos(a);
   if(Math.abs(lx)<w.geometry.parameters.width/2+0.25&&Math.abs(lz)<w.geometry.parameters.depth/2+0.25) return true; }
   for(const c of ENVCOL){ if(ST.env!==c.env) continue; const a=-c.ry, dx=x-c.x, dz=z-c.z, lx=dx*Math.cos(a)+dz*Math.sin(a), lz=-dx*Math.sin(a)+dz*Math.cos(a); if(Math.abs(lx)<c.w/2+0.25&&Math.abs(lz)<c.d/2+0.25) return true; } return false; }
-function posun(dx,dz){ const h=new V(); camera.getWorldPosition(h); if(!koliduje(h.x+dx,h.z)) dolly.position.x+=dx; if(!koliduje(h.x,h.z+dz)) dolly.position.z+=dz; }
+function posun(dx,dz){ const h=new V(); camera.getWorldPosition(h); const uz=koliduje(h.x,h.z);   // stojí-li hráč (fyzicky v místnosti) už v překážce / mimo hranici, smí z ní vyjít – jinak by se nedalo hnout vůbec
+  if(uz||!koliduje(h.x+dx,h.z)) dolly.position.x+=dx; if(uz||!koliduje(h.x,h.z+dz)) dolly.position.z+=dz; }
 let prevBtn=new Map(), snapCd=0;
 function pollPads(dt){ const s=renderer.xr.getSession(); if(!s) return;
   for(const src of s.inputSources){ const gp=src.gamepad; if(!gp) continue; const key=src.handedness, b=gp.buttons.map(x=>x.pressed), prev=prevBtn.get(key)||[], pr=i=>b[i]&&!prev[i];
@@ -2394,10 +2397,16 @@ const _ai2Konec=konec; konec=function(p){ _ai2Konec(p); if(p==='zasazen'&&ST.vys
 function zivRuceIK(t,cam){ const K=t.K, st=t.st, mx=t.mx; if(!mx||!K.ramR||!K.ramL||st.znesk||mx.padl||st.pad>0.05) return;
   if(t.rukojmiUt){ rukojmiRuce(t); return; }
   if(t.ns) return;
-  const n=mx.nazev||''; if(/zasah|do_kleku|pad/.test(n)) return;          // nahraná reakce na zásah a klekání nechat dohrát
+  const n=mx.nazev||''; if(/pad/.test(n)) return;                          // pád nechat dohrát (ruce i při reakci na zásah a klekání dopočítat – nahrané byly zkroucené)
   const sR=K.ramR.getWorldPosition(_V()), sL=K.ramL.getWorldPosition(_V()), sh=sR.clone().add(sL).multiplyScalar(0.5);
   const fw=new V(0,0,1).applyQuaternion(t.telo.getWorldQuaternion(new THREE.Quaternion())); fw.y=0; fw.normalize();
-  const vi=!t.skryty&&(n==='miri'||n==='klek'||n==='chuze');
+  const vi=!t.skryty&&(n==='miri'||n==='klek'||n==='chuze'||n==='zasah'||n==='do_kleku');
+  if(!vi){ // neví o střelci → zbraň dole před sebou („low ready“) – nahraný pohyb „ready“ má paže zkroucené, proto dopočet
+    ruceTwist(t); const R0=new V().crossVectors(new V(0,1,0),fw).normalize(), dz=fw.clone().multiplyScalar(0.6).add(new V(0,-0.8,0)).normalize();
+    const wr=sh.clone().addScaledVector(fw,0.3).addScaledVector(R0,0.02).add(new V(0,-0.36,0)), wl=wr.clone().addScaledVector(R0,0.045).add(new V(0,-0.015,0)).addScaledVector(fw,-0.02);
+    ikRuka(K.ramR,K.predR,K.rukaR,wr,R0.clone().multiplyScalar(-0.7).add(new V(0,-1,0)),dz);
+    ikRuka(K.ramL,K.predL,K.rukaL,wl,R0.clone().multiplyScalar(0.7).add(new V(0,-1,0)),dz.clone().addScaledVector(R0,-0.8));
+    t.root.updateMatrixWorld(true); return; }
   let sm;
   if(vi){ sm=cam.clone().sub(sh).normalize(); const hz=sm.clone(); hz.y=0; hz.normalize(); if(hz.dot(fw)<0.26){ sm=fw.clone(); sm.y=Math.max(-0.6,Math.min(0.6,sm.y)); sm.normalize(); } }
   else sm=fw.clone().add(new V(0,-1.1,0)).normalize();                     // zbraň dolů před sebou (neví o střelci)
@@ -2495,7 +2504,7 @@ function mkt0(){ const S=this;   // 1) vstup a pokladny
   LV.vychod=cqDvere(0,-9.84,0,'PRODEJNA');
   cqT(-5.2,-4.6,{name:'P1',zbranKresba:true},-9,2); cqA(9.8,-2.0,{name:'P2',zbranKresba:true},4,0,6,0.5,2.5); cqT(2.6,-8.9,{name:'P3',zbranKresba:true},-2,0);
   cqA(-10.6,-8.6,{name:'P4',zbranKresba:true},-4,-4,-7,-5,3); cqT(-1.4,-4.3,{noshoot:true,name:'P-civ'},-6,0); cqT(6.6,-5.6,{noshoot:true,name:'P-civ2'},1,0);
-  cqDokonci(cqOmitka(),'omitka'); startPos(-9.2,2.4,0); HR=[-11.6,11.6,-9.6,3.0]; }
+  cqDokonci(cqOmitka(),'omitka'); startPos(-9.0,1.4,0); HR=[-11.6,11.6,-9.6,3.0]; }
 function mkt1(){ // 2) uličky mezi regály
   cqHala(-14,14,-30,2,4.2,{stena:0xe4e1d8,strop:0x6e6e6a});
   for(const x of [-10.2,-6.4,-2.6,1.2,5.0,8.8]){ regal(x,-8.6,10); regal(x,-21.8,8.4); }
@@ -2507,7 +2516,7 @@ function mkt1(){ // 2) uličky mezi regály
   cqT(-4.5,-6,{name:'U1',zbranKresba:true},-4.5,1); cqA(-8.3,-12.4,{name:'U2',zbranKresba:true},-8.3,-3,-8.3,-4.5,2.5); cqT(3.1,-11.5,{noshoot:true,name:'U-civ'},3.1,-2);
   cqA(6.9,-13.2,{name:'U3',zbranKresba:true},6.9,-3,6.9,-4.5,2.5); cqT(-11.9,-17.5,{name:'U4',zbranKresba:true},-4,-16); cqA(10.6,-21,{name:'U5',zbranKresba:true},3,-16,8,-16,3);
   cqT(-0.7,-24.5,{noshoot:true,name:'U-civ2'},-0.7,-16); cqA(-8.3,-27.6,{name:'U6',zbranKresba:true},2,-27.6,-4,-27,3); cqA(12.4,-28,{name:'U7',zbranKresba:true},4,-27,10,-26.5,2.5);
-  cqDokonci(cqOmitka(),'omitka'); startPos(-12.6,0.6,0); HR=[-13.6,13.6,-28.6,1.5]; }
+  cqDokonci(cqOmitka(),'omitka'); startPos(-11.9,0.2,0); HR=[-13.6,13.6,-28.6,1.5]; }
 function mkt2(){ // 3) sklad (poslední úroveň – po vyčištění konec)
   cqHala(-11,11,-24,2,6,{stena:0xb8b6b0,strop:0x55575a,podlaha:cqBeton()});
   for(const x of [-7.6,-3.2,1.2]){ regalSklad(x,-8.2,9); regalSklad(x,-18.6,7.2); }
@@ -2518,7 +2527,7 @@ function mkt2(){ // 3) sklad (poslední úroveň – po vyčištění konec)
   cqSvetlo(-9,5.6,0); cqSvetlo(3,5.6,-10,0xffe0c0,0.9,16); cqSvetlo(8.2,2.5,-20.5,0xfff2d0,0.7,8); cqSvetlo(-5,5.6,-22,0xffe0c0,0.6,12);
   cqT(-5.4,-5,{name:'K1',zbranKresba:true},-9,1); cqA(-1,-12.4,{name:'K2',zbranKresba:true},-1,-3,-1,-4,2.5); cqT(3.4,-15.6,{noshoot:true,name:'K-civ'},-1,-14);
   cqA(-9.8,-21.6,{name:'K3',zbranKresba:true},-5.4,-14,-7.5,-14,3); cqA(8.8,-20.4,{name:'K4',zbranKresba:true},5.5,-20.4,4.2,-20.4,1.8); cqT(9.6,-9,{name:'K5',zbranKresba:true},2,-9);
-  cqDokonci(cqBeton(),null); startPos(-9.5,0.8,0); HR=[-10.6,10.6,-23.6,1.5]; LV.vychod=null; }
+  cqDokonci(cqBeton(),null); startPos(-9.0,0.3,0); HR=[-10.6,10.6,-23.6,1.5]; LV.vychod=null; }
 (()=>{ const S=STAGES.find(s=>s.id==='market'); if(!S) return;
   Object.assign(S,{n:'Supermarket – pokladny, uličky, sklad (3 úrovně)',ran:60,cas:300,levely:[mkt0,mkt1,mkt2],levelyJm:['Vstup a pokladny','Uličky mezi regály','Sklad'],
     popis:'Noční supermarket po výpadku proudu ve třech úrovních: vstup s pokladnami, uličky mezi dvoumetrovými regály a sklad s regály a kanceláří. Po zneškodnění všech hrozeb se rozsvítí zelený východ – projdi jím do další části. Čas a náboje běží dál.',
