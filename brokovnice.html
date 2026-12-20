@@ -2451,7 +2451,9 @@ $('lagSel').onchange=e=>setLag(+e.target.value);
 $('ostrSel').value=String(st.ostrost); $('ostrSel').onchange=e=>setOstrost(+e.target.value);
 // odkazy: brokovnice.html#skeet | #trap | #parkur | #trap-olympijsky | #trap-automaticky | #trap-americky | #trap-dtl | #trap-univerzalni
 const ODKAZ={skeet:['skeet'],trap:['trap',null],parkur:['trap','park'],compak:['trap','compak'],lov:['trap','lov'],bazanti:['trap','lov','bazant'],holubi:['trap','lov','holub'],prisery:['trap','lov','prisera'],'trap-olympijsky':['trap','ot'],'trap-automaticky':['trap','at'],'trap-americky':['trap','ata'],'trap-dtl':['trap','dtl'],'trap-univerzalni':['trap','ut']};
-function odkaz(){ const o=ODKAZ[decodeURIComponent(location.hash.slice(1)).toLowerCase()]; if(!o) return; try{ setDisc(o[0]); if(o[0]==='trap'){ const k=o[1]||(st.trapKind==='park'?'ot':null); if(k&&st.trapKind!==k) setTrapKind(k); if(o[2]&&st.lovDruh!==o[2]) setLovDruh(o[2]); } }catch(e){ console.warn(e); } }
+function odkaz(){ const [hh,pr]=decodeURIComponent(location.hash.slice(1)).toLowerCase().split('~'); const o=ODKAZ[hh]; if(!o) return; try{ setDisc(o[0]); if(o[0]==='trap'){ const k=o[1]||(st.trapKind==='park'?'ot':null); if(k&&st.trapKind!==k) setTrapKind(k); if(o[2]&&st.lovDruh!==o[2]) setLovDruh(o[2]); }
+  // kniha z knihovny: ~zavod = položka 25, ~volny = cvičení, ~lovkolo, ~dtrap
+  if(pr){ const p=pr==='zavod'?(o[0]==='trap'?'trap25':'skeet'):pr==='lovkolo'?'lov':pr==='dtrap'?'dtrap':'volny'; if(st.prog!==p) setProg(p); } }catch(e){ console.warn(e); } }
 odkaz(); addEventListener('hashchange',odkaz); addEventListener('load',()=>setTimeout(odkaz,300));   // po načtení ještě jednou (nastavení se dotahují)
 $('tercSel').value=st.terc; $('tercSel').onchange=e=>setTerc(e.target.value);
 clayColApply(); pocasiApply(); flagPlace(); syncExtraUi();
@@ -2671,5 +2673,6 @@ renderer.setAnimationLoop(tick);
 })();
 </script>
 
+<script src="knihy.js"></script>
 </body>
 </html>
