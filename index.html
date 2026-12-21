@@ -110,6 +110,7 @@ footer{color:var(--muted);font:500 12px var(--mono);padding-block:40px 10px}
   </div>
 </div>
 
+<input type="file" id="obnovF" accept="application/json,.json" hidden>
 <div class="sheet" id="sheet" hidden><div class="karta" id="karta"></div></div>
 
 <script src="knihy.js"></script>
@@ -149,12 +150,21 @@ function pravidla(k){ const ok=KN.smi(k);
   sheet(`<span class="pol">${esc(k.police)}</span><h2>${esc(k.n)}</h2><div class="sb">${esc(k.s)}</div>
     ${ok?'':'<div class="zam">🔒 Tahle kniha je v plné verzi. Zdarma jsou 3 knihy: '+KN.ZDARMA.map(KN.najdi).map(x=>esc(x.n+' – '+x.s)).join(', ')+'.</div>'}
     <div class="pr">${k.pravidla.map(t=>'<p>'+esc(t)+'</p>').join('')||'<p>Pravidla doplníme.</p>'}</div>
-    <div class="btns">${ok?`<button type="button" class="go" data-go="${k.id}">▶ SPUSTIT</button>`:''}<button type="button" data-zavri="1">Zavřít</button></div>`,k.barva); }
+    <div class="btns">${ok?`<button type="button" class="go" data-go="${k.id}">▶ SPUSTIT</button>`:''}${k.id.startsWith('sit-')?`<a href="kulove.html#editor" data-uprav="${k.id.slice(4)}">✎ Upravit</a><button type="button" data-sdilej="${k.id.slice(4)}">Sdílet odkaz</button><button type="button" data-smaz="${k.id.slice(4)}">Smazat</button>`:''}<button type="button" data-zavri="1">Zavřít</button></div>
+    <textarea id="sdilT" rows="3" hidden style="width:100%;margin-top:10px;font:12px var(--mono);background:#14100c;color:var(--fg);border:1px solid #4a3828;border-radius:8px"></textarea>`,k.barva); }
+function situace(){ try{ return JSON.parse(localStorage.getItem('cqb-situace')||'null')||{akt:null,list:[]}; }catch(e){ return {akt:null,list:[]}; } }
 
 $('oblasti').addEventListener('click',klik); $('poslRada').addEventListener('click',klik);
 function klik(e){ const b=e.target.closest('.kniha'); if(!b) return; const k=KN.najdi(b.dataset.id); if(!k) return;
   if(e.target.closest('[data-i]')||!KN.smi(k)) pravidla(k); else otevri(k); }
-$('karta').addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g){ otevri(KN.najdi(g.dataset.go)); return; }
+$('karta').addEventListener('click',async e=>{ const g=e.target.closest('[data-go]'); if(g){ otevri(KN.najdi(g.dataset.go)); return; }
+  const up=e.target.closest('[data-uprav]'); if(up){ const D=situace(); D.akt=up.dataset.uprav; localStorage.setItem('cqb-situace',JSON.stringify(D)); return; }
+  const sd=e.target.closest('[data-sdilej]'); if(sd){ const m=situace().list.find(x=>x.id===sd.dataset.sdilej); if(!m) return; const u=await KN.sitOdkaz(m), t=$('sdilT'); t.hidden=false; t.value=u; t.select();
+    try{ await navigator.clipboard.writeText(u); sd.textContent='Odkaz zkopírován ✓'; }catch(er){ sd.textContent='Zkopíruj odkaz z políčka'; } return; }
+  const sm=e.target.closest('[data-smaz]'); if(sm){ if(sm.dataset.ok!=='1'){ sm.dataset.ok='1'; sm.textContent='Opravdu smazat?'; return; } const D=situace(); D.list=D.list.filter(x=>x.id!==sm.dataset.smaz); localStorage.setItem('cqb-situace',JSON.stringify(D)); location.reload(); return; }
+  if(e.target.closest('[data-zaloha]')){ const z=KN.zaloha(), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(z,null,1)],{type:'application/json'})); a.download='trenazer-zaloha-'+z.datum.slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if(e.target.closest('[data-obnov]')){ $('obnovF').click(); return; }
+  if(e.target.closest('[data-vlozit]')){ const t=$('vlozT'); if(t.hidden){ t.hidden=false; t.focus(); return; } try{ const m=await KN.sitZKodu(t.value); const n=KN.sitPrijmi(m); location.href='kulove.html?kniha=sit-'+n.id+'#sit-'+n.id; }catch(er){ t.value=''; t.placeholder='Odkaz nejde přečíst – vlož celý odkaz'; } return; }
   if(e.target.closest('[data-zavri]')) zavri(); const p=e.target.closest('[data-plna]'); if(p){ KN.setPlna(p.checked); vykresli(); } });
 $('sheet').addEventListener('click',e=>{ if(e.target===$('sheet')) zavri(); });
 addEventListener('keydown',e=>{ if(e.key==='Escape') zavri(); });
@@ -168,8 +178,14 @@ $('vicBtn').onclick=()=>sheet(`<span class="pol">Další</span><h2>Nástroje</h2
   <a href="kulove.html">Pistole a puška – všechna nastavení<small>prostředí, denní doba, postavy</small></a>
   <a href="klasik.html">Původní úvodní stránka<small>průvodce krok za krokem</small></a>
   <a href="rozcestnik.html">Všechny stránky<small>přímé odkazy</small></a>
+  <a href="#" data-vlozit="1" onclick="return false">Vložit odkaz na situaci od kamaráda<small>přidá ji do Moje situace</small></a>
+  <textarea id="vlozT" rows="2" hidden placeholder="sem vlož odkaz a klikni znovu" style="width:100%;font:12px var(--mono);background:#14100c;color:var(--fg);border:1px solid #4a3828;border-radius:8px"></textarea>
+  <a href="#" data-zaloha="1" onclick="return false">Zálohovat vše do souboru<small>situace, kalibrace, zbraně, nastavení – pro jiné zařízení nebo jako pojistka</small></a>
+  <a href="#" data-obnov="1" onclick="return false">Obnovit ze zálohy<small>načte soubor zálohy; situace se přidají, nastavení přepíše</small></a>
   <label><input type="checkbox" data-plna="1" ${KN.plna()?'checked':''}> Plná verze – vše odemčeno <small style="color:var(--muted)">(vývoj; vypni pro náhled verze zdarma)</small></label>
   </div><div class="btns"><button type="button" data-zavri="1">Zavřít</button></div>`);
+$('obnovF').onchange=async()=>{ const f=$('obnovF').files[0]; if(!f) return; try{ const n=KN.obnov(JSON.parse(await f.text())); alertBox('Obnoveno: '+n+' položek.'); }catch(e){ alertBox('Soubor není záloha trenažéru.'); } $('obnovF').value=''; };
+function alertBox(t){ sheet(`<span class="pol">Záloha</span><h2>${esc(t)}</h2><div class="btns"><button type="button" onclick="location.reload()">OK</button></div>`); }
 vykresli();
 </script>
 </body>

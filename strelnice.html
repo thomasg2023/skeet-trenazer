@@ -2553,10 +2553,11 @@ const ED_K=0.5, ED_MAT={omitka:0xc9c2b2,cihla:0x9c4a36,beton:0x8f8f89,drevo:0xb0
 const ED_TYPY=[
   {id:'zed',n:'Zeď 2,5 m',h:5,m:'omitka'},{id:'cihla',n:'Cihlová zeď',h:5,m:'cihla'},{id:'kryt',n:'Kryt 1 m',h:2,m:'beton'},
   {id:'kostka',n:'Kostka',h:1,m:'beton'},{id:'bedna',n:'Bedna',h:2,m:'drevo'},{id:'tma',n:'Tmavý blok',h:1,m:'cerna'},
-  {id:'hrozba',n:'Hrozba',p:1},{id:'civil',n:'Civilista',p:1},{id:'terc',n:'Terč IPSC',p:1},{id:'popper',n:'Popper',p:1},{id:'start',n:'Start',p:1}];
+  {id:'hrozba',n:'Hrozba',p:1},{id:'civil',n:'Civilista',p:1},{id:'hrozba2',n:'Hrozba – vyskočí',p:1},{id:'civil2',n:'Civilista – vyskočí',p:1},{id:'terc',n:'Terč IPSC',p:1},{id:'popper',n:'Popper',p:1},
+  {id:'dvere',n:'Dveře 1 m',p:1},{id:'vychod',n:'Východ do další',p:1},{id:'start',n:'Start',p:1}];
 const ED_ZAKLADY=[['','Prázdná plocha'],['dum','Dům'],['roh','Chodba a roh'],['auto','Ulice'],['trosky','Postapo'],['market','Supermarket'],['oc','Obchodní centrum'],['chodby','Metro – chodby'],['metro','Metro – nástupiště'],['bus','Autobus']];
 HR_CQB.editor=[-60,60,-80,30];
-const ED={on:false,stav:true,mapa:null,typ:0,rot:0,inst:[],kol:[],pT:[],prevB:new Map(),smazOk:false};
+const ED={on:false,stav:true,mapa:null,cur:null,cekaji:[],dvere:[],typ:0,rot:0,inst:[],kol:[],pT:[],prevB:new Map(),smazOk:false};
 function edData(){ return LS.get('cqb-situace',{akt:null,list:[]}); }
 function edUloz(){ if(!ED.mapa) return; const d=edData(), i=d.list.findIndex(m=>m.id===ED.mapa.id); ED.mapa.datum=Date.now(); if(i>=0) d.list[i]=ED.mapa; else d.list.push(ED.mapa); d.akt=ED.mapa.id; LS.set('cqb-situace',d); edForm(); }
 function edNova(zaklad){ const d=edData(); let n=d.list.length+1; while(d.list.some(m=>m.jm==='Situace '+n)) n++;
@@ -2570,38 +2571,66 @@ const _edTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=6
   x.strokeStyle='rgba(0,0,0,0.32)'; x.lineWidth=3; x.strokeRect(1.5,1.5,61,61); const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t; })();
 function edKostky(){ for(const m of ED.inst){ TGROUP.remove(m); m.dispose&&m.dispose(); } ED.inst=[];
   for(const k of ED.kol){ const i=WALLS.indexOf(k); if(i>=0) WALLS.splice(i,1); } ED.kol=[];
-  const po={}; for(const c of ED.mapa.b) (po[c[3]]=po[c[3]]||[]).push(c);
+  const M_=ED.cur||ED.mapa; const po={}; for(const c of M_.b) (po[c[3]]=po[c[3]]||[]).push(c);
   const M4=new THREE.Matrix4();
   for(const [mt,L] of Object.entries(po)){ const im=new THREE.InstancedMesh(_edGeo,new THREE.MeshStandardMaterial({color:ED_MAT[mt]||0x999999,roughness:0.9,map:_edTex}),L.length);
     L.forEach((c,i)=>{ M4.makeTranslation((c[0]+0.5)*ED_K,(c[1]+0.5)*ED_K,(c[2]+0.5)*ED_K); im.setMatrixAt(i,M4); }); im.instanceMatrix.needsUpdate=true;
     im.castShadow=im.receiveShadow=true; im.userData.edBunky=L; TGROUP.add(im); ED.inst.push(im); }
   // kolize: sloupec, kde je kostka do výšky 1,5 m (tělo); výška = nejvyšší souvislá kostka
-  const sl=new Map(); for(const c of ED.mapa.b){ if(c[1]>2) continue; const k=c[0]+','+c[2], v=sl.get(k)||0; sl.set(k,Math.max(v,c[1]+1)); }
+  const sl=new Map(); for(const c of M_.b){ if(c[1]>2) continue; const k=c[0]+','+c[2], v=sl.get(k)||0; sl.set(k,Math.max(v,c[1]+1)); }
   for(const [k,h] of sl){ const [x,z]=k.split(',').map(Number); const w=new THREE.Mesh(new THREE.BoxGeometry(ED_K,h*ED_K,ED_K)); w.position.set((x+0.5)*ED_K,h*ED_K/2,(z+0.5)*ED_K); w.visible=false; w.updateMatrixWorld(true); WALLS.push(w); ED.kol.push(w); } }
 // ---- prvky (terče, postavy, start)
-function edPrvek(p,i){ const [t,x,z,r]=p, X=(x+0.5)*ED_K, Z=(z+0.5)*ED_K; let tg=null;
-  if(t==='hrozba') tg=ipscTarget(X,1.45,Z,{ry:r,name:'H'+(i+1),zbranKresba:true});
+function edPrvek(p,i,hned){ const [t,x,z,r]=p, X=(x+0.5)*ED_K, Z=(z+0.5)*ED_K; let tg=null;
+  if((t==='hrozba2'||t==='civil2')&&!ED.stav&&!hned){ ED.cekaji.push({p,i,X,Z}); return; }   // ve hře se objeví, až přijdeš blíž
+  if(t==='dvere'){ edDvere(p); return; }
+  if(t==='vychod'){ if(ED.stav){ const d=cqDvere(X,Z,r,'DÁL'); d.g.traverse(n=>{ n.userData.edP=p; }); d.g.children.forEach(n=>{ if(n.raycast&&n.geometry&&n.geometry.type==='PlaneGeometry') delete n.raycast; }); }
+    else if(typeof LV!=='undefined') LV.vychod=cqDvere(X,Z,r,'DÁL'); return; }
+  if(t==='hrozba'||t==='hrozba2') tg=ipscTarget(X,1.45,Z,{ry:r,name:'H'+(i+1),zbranKresba:true});
+  else if(t==='civil2') tg=ipscTarget(X,1.45,Z,{ry:r,name:'C'+(i+1),noshoot:true});
   else if(t==='civil') tg=ipscTarget(X,1.45,Z,{ry:r,name:'C'+(i+1),noshoot:true});
   else if(t==='terc') tg=ipscTarget(X,1.4,Z,{ry:r,name:'T'+(i+1)});
   else if(t==='popper'){ tg=steelTarget(X,0.95,Z,{popper:true,name:'P'+(i+1)}); if(tg&&tg.g) tg.g.rotation.y=r; }
   else if(t==='start'){ const g=new THREE.Group(), k=new THREE.Mesh(new THREE.RingGeometry(0.28,0.36,32),new THREE.MeshBasicMaterial({color:0x40e070,side:THREE.DoubleSide})); k.rotation.x=-Math.PI/2; g.add(k);
     const s=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.3,3),new THREE.MeshBasicMaterial({color:0x40e070})); s.rotation.x=-Math.PI/2; s.position.set(0,0.02,-0.45); g.add(s); g.position.set(X,0.02,Z); g.rotation.y=r; g.visible=ED.stav; TGROUP.add(g); ED.startM=g; return; }
-  const o=tg&&(tg.m||tg.g); if(o){ o.traverse(n=>{ n.userData.edP=p; }); ED.pT.push({p,t:tg}); } }
-function edPrvekPryc(p){ const i=ED.pT.findIndex(e=>e.p===p); if(i<0) return; const tg=ED.pT[i].t; ED.pT.splice(i,1);
+  const o=tg&&(tg.m||tg.g); if(o){ o.traverse(n=>{ n.userData.edP=p; if(ED.stav&&(t==='hrozba2'||t==='civil2')&&n.material&&!n.material._edK){ n.material=n.material.clone(); n.material._edK=1; n.material.transparent=true; n.material.opacity=0.45; } }); ED.pT.push({p,t:tg}); } }
+// dveře: křídlo 1 m na pantu, otevřou se, když přijdeš na 1,4 m (zavřené drží kolizi)
+function edDvere(p){ const [,x,z,r]=p, X=(x+0.5)*ED_K, Z=(z+0.5)*ED_K, g=new THREE.Group(); g.position.set(X,0,Z); g.rotation.y=r;
+  const ram=new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:0.7}), kr=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.6});
+  for(const sx of [-0.27,0.77]){ const b=new THREE.Mesh(new THREE.BoxGeometry(0.06,2.15,0.14),ram); b.position.set(sx,1.075,0); g.add(b); }
+  const h=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.08,0.14),ram); h.position.set(0.25,2.19,0); g.add(h);
+  const pant=new THREE.Group(); pant.position.set(-0.24,0,0); g.add(pant);
+  const k=new THREE.Mesh(new THREE.BoxGeometry(0.98,2.08,0.05),kr); k.position.set(0.49,1.04,0); k.castShadow=true; pant.add(k);
+  const kl=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,8),new THREE.MeshStandardMaterial({color:0xc8c0a8,metalness:0.8,roughness:0.3})); kl.position.set(0.88,1.0,0.05); pant.add(kl);
+  g.traverse(n=>{ n.userData.edP=p; }); TGROUP.add(g); g.updateMatrixWorld(true);
+  const W=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.1,0.12)); W.position.copy(g.localToWorld(new V(0.25,1.05,0))); W.rotation.y=r; W.visible=false; W.updateMatrixWorld(true); WALLS.push(W);
+  ED.dvere.push({p,g,pant,W,uhel:0,otevrit:false,stred:g.localToWorld(new V(0.25,0,0))}); }
+function edDvereTick(dt){ if(!ED.on||!ED.dvere.length) return; const h=new V(); camera.getWorldPosition(h);
+  for(const d of ED.dvere){ if(!d.otevrit&&Math.hypot(h.x-d.stred.x,h.z-d.stred.z)<1.4){ d.otevrit=true; const i=WALLS.indexOf(d.W); if(i>=0) WALLS.splice(i,1); try{ sClick(); }catch(e){} }
+    if(d.otevrit&&d.uhel<1.5){ d.uhel=Math.min(1.5,d.uhel+dt*2.2); d.pant.rotation.y=-d.uhel; } }
+  // vyskakující postavy: na 4,5 m (jen ve hře)
+  if(!ED.stav&&ED.cekaji.length){ for(const c of ED.cekaji.slice()) if(Math.hypot(h.x-c.X,h.z-c.Z)<4.5){ ED.cekaji.splice(ED.cekaji.indexOf(c),1); edPrvek(c.p,c.i,true); try{ postavyUvolni(); }catch(e){} try{ AI2&&ai2Vyburcuj&&0; }catch(e){} } } }
+function edPrvekPryc(p){ const di=ED.dvere.findIndex(d=>d.p===p); if(di>=0){ const d=ED.dvere[di]; ED.dvere.splice(di,1); if(d.g.parent) d.g.parent.remove(d.g); const w=WALLS.indexOf(d.W); if(w>=0) WALLS.splice(w,1); return; }
+  if(p[0]==='vychod'){ const vs=[]; TGROUP.traverse(n=>{ if(n.userData.edP===p&&n.parent===TGROUP) vs.push(n); }); vs.forEach(n=>TGROUP.remove(n)); return; }
+  const i=ED.pT.findIndex(e=>e.p===p); if(i<0) return; const tg=ED.pT[i].t; ED.pT.splice(i,1);
   for(const o of [tg.m,tg.g,tg.stojan,tg.zbran]) if(o&&o.parent) o.parent.remove(o); const j=TG.indexOf(tg); if(j>=0) TG.splice(j,1);
   if(typeof ZIVE!=='undefined'){ const k=ZIVE.list.indexOf(tg); if(k>=0) ZIVE.list.splice(k,1); } }
 // ---- stavba scény
-function edSetup(){ ED.on=true; ED.inst=[]; ED.kol=[]; ED.pT=[]; ED.startM=null;
-  if(!ED.mapa){ const d=edData(); ED.mapa=d.list.find(m=>m.id===d.akt)||edNova(''); }
-  const Z=ED.mapa.zaklad&&STAGES.find(s=>s.id===ED.mapa.zaklad);
+function edStavba(M){ ED.cur=M; ED.inst=[]; ED.kol=[]; ED.pT=[]; ED.startM=null; ED.cekaji=[]; ED.dvere=[]; ED.grid=null;
+  const Z=M.zaklad&&STAGES.find(s=>s.id===M.zaklad);
   if(Z){ try{ Z.setup.call(Z); }catch(e){ console.warn(e); } for(const t of TG.slice()){ for(const o of [t.m,t.g,t.stojan,t.zbran]) if(o&&o.parent) o.parent.remove(o); } TG.length=0;
-    if(typeof LV!=='undefined'&&LV.vychod&&LV.vychod.parent){ LV.vychod.parent.remove(LV.vychod); } if(typeof LV!=='undefined') LV.vychod=null; }
+    if(typeof LV!=='undefined'&&LV.vychod&&LV.vychod.g&&LV.vychod.g.parent) LV.vychod.g.parent.remove(LV.vychod.g); if(typeof LV!=='undefined') LV.vychod=null; }
   else { const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x8d877a,roughness:0.95})); fl.rotation.x=-Math.PI/2; fl.position.set(0,0.01,-20); fl.receiveShadow=true; TGROUP.add(fl);
-    const gr=new THREE.GridHelper(60,120,0x5c574e,0x6e685e); gr.position.set(0,0.015,-20); gr.userData.edGrid=true; TGROUP.add(gr); ED.grid=gr; }
+    const gr=new THREE.GridHelper(60,120,0x5c574e,0x6e685e); gr.position.set(0,0.015,-20); gr.userData.edGrid=true; gr.visible=ED.stav; TGROUP.add(gr); ED.grid=gr; }
   HR=HR_CQB.editor.slice();
-  edKostky(); ED.mapa.p.forEach((p,i)=>edPrvek(p,i));
-  if(ED.mapa.start){ const [x,z,r]=ED.mapa.start; startPos((x+0.5)*ED_K,(z+0.5)*ED_K,r); } else if(!Z) startPos(0,0,0);
-  edGhost(); edForm(); say(ED.stav?'EDITOR: spoušť = postavit · '+ED_TYPY[ED.typ].n+' · Y = paleta':'HRA: '+ED.mapa.jm); }
+  edKostky(); M.p.forEach((p,i)=>edPrvek(p,i));
+  if(M.start){ const [x,z,r]=M.start; startPos((x+0.5)*ED_K,(z+0.5)*ED_K,r); if(ED.stav) edPrvek(['start',x,z,r],0); } else if(!Z) startPos(0,0,0); }
+function edRetez(m){ const D=edData(), out=[m], vid=new Set([m.id]); let c=m; while(c.dalsi&&out.length<8){ const n=D.list.find(x=>x.id===c.dalsi); if(!n||vid.has(n.id)) break; out.push(n); vid.add(n.id); c=n; } return out; }
+function edSetup(){ ED.on=true;
+  if(!ED.mapa){ const d=edData(); ED.mapa=d.list.find(m=>m.id===d.akt)||edNova(''); }
+  const S=STAGES.find(s=>s.id==='editor'), R=ED.stav?[ED.mapa]:edRetez(ED.mapa);
+  if(R.length>1){ S.levely=R.map(m=>function(){ edStavba(m); }); S.levelyJm=R.map(m=>m.jm); } else { S.levely=null; S.levelyJm=null; }
+  edStavba(R[0]); ED.cur=ED.stav?ED.mapa:R[0];
+  edGhost(); edForm(); say(ED.stav?'EDITOR: spoušť = postavit · '+ED_TYPY[ED.typ].n+' · Y = paleta':'HRA: '+ED.mapa.jm+(R.length>1?' · '+R.length+' úrovně':'')); }
 STAGES.push({id:'editor',cat:'cqb',n:'Editor situací (stavění)',zbran:'pistole',env:'mesto',mode:'cqb',ran:80,mag:17,cas:300,
   popis:'Postav si vlastní situaci z kostek jako v Minecraftu: zdi, kryty, bedny, hrozby, civilisty a terče. Můžeš začít v existujícím prostoru (dům, metro…) a rozšířit ho.',
   lekce:['Stavění: míříš zbraní, spoušť postaví vybraný předmět. Spoušť druhého ovladače smaže, na co míříš (kostku i vše nad ní).','X (A) = další předmět, stisk boku druhého ovladače (grip) = otočit o 90°, Y (B) = paleta a nabídka (HRÁT, základ, nová situace).','Situace se ukládá sama. V knihovně ji najdeš na polici Moje situace.'],
@@ -2618,7 +2647,9 @@ function edCil(){ const A=aim(); if(!A) return null; _edR.set(A.o,A.d); _edR.far
   if(Math.abs(n.y)>0.7&&n.y>0&&!bunka) c[1]=Math.max(0,Math.floor((p.y+0.01)/ED_K));   // na podlahu / na plochu
   return {c,bunka,prv,p}; }
 function edGhost(){ if(ED.ghost){ scene.remove(ED.ghost); } const T=ED_TYPY[ED.typ], g=new THREE.Group();
-  if(T.p){ const k=new THREE.Mesh(new THREE.RingGeometry(0.22,0.3,28),new THREE.MeshBasicMaterial({color:T.id==='civil'?0xffffff:T.id==='start'?0x40e070:0xff7040,side:THREE.DoubleSide,transparent:true,opacity:0.8,depthTest:false})); k.rotation.x=-Math.PI/2; g.add(k);
+  if(T.id==='dvere'||T.id==='vychod'){ const b=new THREE.Mesh(new THREE.BoxGeometry(T.id==='dvere'?1.0:1.6,2.1,0.12),new THREE.MeshBasicMaterial({color:T.id==='dvere'?0x8a6a48:0x30ff70,transparent:true,opacity:0.45,depthWrite:false})); b.position.set(T.id==='dvere'?0.25:0,1.05,0); g.add(b);
+    const s=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.28,3),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false})); s.rotation.x=Math.PI/2; s.position.set(T.id==='dvere'?0.25:0,0.05,0.4); g.add(s); }
+  else if(T.p){ const k=new THREE.Mesh(new THREE.RingGeometry(0.22,0.3,28),new THREE.MeshBasicMaterial({color:T.id==='civil'?0xffffff:T.id==='start'?0x40e070:0xff7040,side:THREE.DoubleSide,transparent:true,opacity:0.8,depthTest:false})); k.rotation.x=-Math.PI/2; g.add(k);
     const s=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.25,3),k.material); s.rotation.x=-Math.PI/2; s.position.set(0,0,0.42); g.add(s);
     const tyc=new THREE.Mesh(new THREE.BoxGeometry(0.04,T.id==='popper'?0.9:1.7,0.04),k.material); tyc.position.y=T.id==='popper'?0.45:0.85; g.add(tyc); }
   else { const b=new THREE.Mesh(new THREE.BoxGeometry(ED_K,ED_K*T.h,ED_K),new THREE.MeshBasicMaterial({color:ED_MAT[T.m],transparent:true,opacity:0.45,depthWrite:false})); b.position.y=ED_K*T.h/2; g.add(b);
@@ -2642,6 +2673,9 @@ function edTyp(d){ ED.typ=(ED.typ+d+ED_TYPY.length)%ED_TYPY.length; edGhost(); s
 function edRezim(stav){ ED.stav=stav; if(ED.startM) ED.startM.visible=stav; if(ED.grid) ED.grid.visible=stav;
   if(!stav){ vyberCviceni('editor'); say('HRA: '+ED.mapa.jm+' – B/Y menu, START'); } else { if(ST.phase==='run') konec('rucne'); say('STAVĚNÍ: '+ED_TYPY[ED.typ].n); } edForm(); }
 function edOtevri(id,stav){ const d=edData(); const m=d.list.find(x=>x.id===id); if(!m) return false; ED.mapa=m; d.akt=id; LS.set('cqb-situace',d); ED.stav=stav; ST.zbranF='pistole'; vyberCviceni('editor'); return true; }
+const _rtED=realTick; realTick=function(dt){ _rtED(dt); try{ edDvereTick(dt); }catch(e){} };
+// pokud ještě čekají vyskakující hrozby, není hotovo
+const _akED=autoKonec; autoKonec=function(){ if(ED.on&&ST.stage&&ST.stage.id==='editor'&&ED.cekaji.some(c=>c.p[0]==='hrozba2')) return false; return _akED(); };
 // fire: ve stavění staví
 const _fireE=fire; fire=function(){ if(ED.on&&ED.stav&&ST.stage&&ST.stage.id==='editor'){ edPostav(); return; } return _fireE.apply(this,arguments); };
 // vyberCviceni: mimo editor vypnout
@@ -2664,13 +2698,15 @@ const _drawE=drawPanel; drawPanel=function(){ if(pMode!=='editor') return _drawE
   const x=pCan.getContext('2d'); pBtns=[]; x.clearRect(0,0,PW,PHh); x.fillStyle='rgba(16,20,18,0.94)'; x.fillRect(0,0,PW,PHh);
   x.fillStyle='#ef6a4a'; x.font='700 48px Barlow Condensed, Arial'; x.fillText('EDITOR – '+(ED.mapa?ED.mapa.jm:''),30,62);
   ED_TYPY.forEach((T,i)=>{ const c=i%4, r=Math.floor(i/4); btn(30+c*245,90+r*86,235,76,T.n,i===ED.typ,()=>{ ED.typ=i; edGhost(); hidePanel(); say('Předmět: '+T.n); }); });
-  const y=90+3*86+14, zi=ED_ZAKLADY.findIndex(z=>z[0]===(ED.mapa?ED.mapa.zaklad:''));
+  const y=90+4*86+14, zi=ED_ZAKLADY.findIndex(z=>z[0]===(ED.mapa?ED.mapa.zaklad:''));
   btn(30,y,300,80,ED.stav?'▶ HRÁT':'✎ STAVĚT',true,()=>{ hidePanel(); edRezim(!ED.stav); });
   btn(340,y,420,80,'ZÁKLAD: '+ED_ZAKLADY[Math.max(0,zi)][1],false,()=>{ ED.mapa.zaklad=ED_ZAKLADY[(Math.max(0,zi)+1)%ED_ZAKLADY.length][0]; edUloz(); vyberCviceni('editor'); pMode='editor'; panel.visible=true; drawPanel(); });
   btn(770,y,230,80,'NOVÁ',false,()=>{ ED.mapa=edNova(''); edUloz(); hidePanel(); vyberCviceni('editor'); });
   btn(30,y+92,300,72,ED.smazOk?'OPRAVDU SMAZAT?':'SMAZAT VŠE',ED.smazOk,()=>{ if(!ED.smazOk){ ED.smazOk=true; drawPanel(); setTimeout(()=>{ ED.smazOk=false; },4000); return; } ED.smazOk=false; ED.mapa.b=[]; ED.mapa.p=[]; ED.mapa.start=null; edUloz(); hidePanel(); vyberCviceni('editor'); });
-  btn(340,y+92,420,72,'ZAVŘÍT (Y)',false,()=>hidePanel());
-  x.font='500 24px IBM Plex Sans, Arial'; x.fillStyle='#cfd8d2'; x.fillText('Spoušť zbraně = postavit · spoušť 2. ovladače = smazat',30,y+210); x.fillText('grip = otočit · X = další předmět · Y = tato nabídka',30,y+244);
+  { const L=edData().list.filter(m=>m.id!==ED.mapa.id), di=L.findIndex(m=>m.id===ED.mapa.dalsi), dn=di>=0?L[di].jm:'žádná';
+    btn(340,y+92,420,72,'PAK ÚROVEŇ: '+dn,di>=0,()=>{ const n=di+1<L.length?L[di+1]:null; ED.mapa.dalsi=n?n.id:null; edUloz(); drawPanel(); }); }
+  btn(770,y+92,230,72,'ZAVŘÍT (Y)',false,()=>hidePanel());
+  x.font='500 24px IBM Plex Sans, Arial'; x.fillStyle='#cfd8d2'; x.fillText('Spoušť zbraně = postavit · spoušť 2. ovladače = smazat',30,y+210+86); x.fillText('grip = otočit · X = další předmět · Y = tato nabídka',30,y+244+86);
   for(const b of pBtns){ x.fillStyle=b.on?'#ef6a4a':'#26302b'; x.fillRect(b.X,b.Y,b.w,b.h); x.fillStyle=b.on?'#14110e':'#f0f3f1'; x.font='600 30px IBM Plex Sans, Arial'; fit(x,b.t,b.w-20,30); x.fillText(b.t,b.X+12,b.Y+b.h/2+10); } pTex.needsUpdate=true; };
 // ---- 2D: jméno, seznam, sdílení
 function edForm(){ let d=document.getElementById('edBox'); const ukaz=ED.on&&ST.stage&&ST.stage.id==='editor'&&!ST.inXR;
@@ -2680,8 +2716,9 @@ function edForm(){ let d=document.getElementById('edBox'); const ukaz=ED.on&&ST.
       '<label style="display:flex;gap:6px;align-items:center">Jméno <input id="edJm" style="flex:1;min-width:0;padding:6px;border-radius:6px"></label>'+
       '<label style="display:flex;gap:6px;align-items:center">Situace <select id="edSel" style="flex:1;min-width:0;padding:6px;border-radius:6px"></select></label>'+
       '<label style="display:flex;gap:6px;align-items:center">Základ <select id="edZak" style="flex:1;min-width:0;padding:6px;border-radius:6px">'+ED_ZAKLADY.map(z=>'<option value="'+z[0]+'">'+z[1]+'</option>').join('')+'</select></label>'+
-      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="edHra">▶ Hrát (P)</button><button id="edNova">Nová</button><button id="edExp">Kopírovat kód</button><button id="edImp">Vložit kód</button></div>'+
-      '<textarea id="edKod" rows="3" hidden placeholder="sem vlož kód situace" style="width:100%;font:12px monospace"></textarea>'+
+      '<label style="display:flex;gap:6px;align-items:center">Pak úroveň <select id="edDal" style="flex:1;min-width:0;padding:6px;border-radius:6px"></select></label>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="edHra">▶ Hrát (P)</button><button id="edNova">Nová</button><button id="edExp">Sdílet odkaz</button><button id="edImp">Vložit odkaz</button></div>'+
+      '<textarea id="edKod" rows="3" hidden placeholder="sem vlož odkaz nebo kód situace" style="width:100%;font:12px monospace"></textarea>'+
       '<small style="opacity:.75">Myš: klik = postavit · X = smazat · 1–9, Q/E = předmět · R = otočit · WASD chůze</small>';
     document.body.appendChild(d);
     const $e=id=>document.getElementById(id);
@@ -2690,16 +2727,20 @@ function edForm(){ let d=document.getElementById('edBox'); const ukaz=ED.on&&ST.
     $e('edZak').onchange=()=>{ ED.mapa.zaklad=$e('edZak').value; edUloz(); vyberCviceni('editor'); };
     $e('edHra').onclick=()=>edRezim(!ED.stav);
     $e('edNova').onclick=()=>{ ED.mapa=edNova(''); edUloz(); vyberCviceni('editor'); };
-    $e('edExp').onclick=()=>{ const k=btoa(unescape(encodeURIComponent(JSON.stringify(ED.mapa)))); const t=$e('edKod'); t.hidden=false; t.value=k; t.select(); try{ navigator.clipboard.writeText(k).then(()=>say('Kód situace zkopírován – pošli ho komukoli')); }catch(e){} };
+    $e('edDal').onchange=()=>{ ED.mapa.dalsi=$e('edDal').value||null; edUloz(); say(ED.mapa.dalsi?'Po vyčištění se rozsvítí VÝCHOD do další úrovně – nezapomeň ho postavit':'Bez další úrovně'); };
+    $e('edExp').onclick=async()=>{ const t=$e('edKod'); try{ const u=await KNIHOVNA.sitOdkaz(ED.mapa); t.hidden=false; t.value=u; t.select(); try{ await navigator.clipboard.writeText(u); say('Odkaz zkopírován – pošli ho komukoli, otevře se mu rovnou tahle situace'); }catch(e){ say('Odkaz je v políčku – zkopíruj ho'); } }catch(e){ say('Odkaz se nepodařilo vytvořit'); } };
     $e('edImp').onclick=()=>{ const t=$e('edKod'); if(t.hidden||!t.value.trim()){ t.hidden=false; t.value=''; t.focus(); say('Vlož kód do políčka a dej znovu Vložit kód'); return; }
-      try{ const m=JSON.parse(decodeURIComponent(escape(atob(t.value.trim())))); if(!Array.isArray(m.b)||!Array.isArray(m.p)) throw 0; m.id='s'+Date.now().toString(36); m.jm=(m.jm||'Situace')+' (kopie)'; ED.mapa=m; edUloz(); t.hidden=true; vyberCviceni('editor'); say('Situace vložena'); }catch(e){ say('Kód nejde přečíst'); } }; }
+      (async()=>{ let m=null; try{ m=await KNIHOVNA.sitZKodu(t.value); }catch(e){ try{ m=JSON.parse(decodeURIComponent(escape(atob(t.value.trim())))); }catch(e2){} }
+        if(!m||!Array.isArray(m.b)||!Array.isArray(m.p)){ say('Odkaz ani kód nejde přečíst'); return; } const n=KNIHOVNA.sitPrijmi(m); t.hidden=true; edOtevri(n.id,true); say('Situace vložena: '+n.jm); })(); }; }
   d.style.display=ukaz?'flex':'none'; if(!ukaz||!ED.mapa) return;
   const D=edData(); const $e=id=>document.getElementById(id);
   if(document.activeElement!==$e('edJm')) $e('edJm').value=ED.mapa.jm;
   $e('edSel').innerHTML=D.list.map(m=>'<option value="'+m.id+'"'+(m.id===ED.mapa.id?' selected':'')+'>'+m.jm.replace(/</g,'&lt;')+'</option>').join('');
+  $e('edDal').innerHTML='<option value="">– žádná (konec) –</option>'+D.list.filter(m=>m.id!==ED.mapa.id).map(m=>'<option value="'+m.id+'"'+(m.id===ED.mapa.dalsi?' selected':'')+'>'+m.jm.replace(/</g,'&lt;')+'</option>').join('');
   $e('edZak').value=ED.mapa.zaklad||''; $e('edHra').textContent=ED.stav?'▶ Hrát (P)':'✎ Stavět (P)'; }
 // ---- odkazy: #editor = stavět, #sit-<id> = hrát uloženou situaci
 function edOdkaz(){ const h=decodeURIComponent(location.hash.slice(1));
+  if(h.startsWith('sitkod=')){ const jdi=()=>{ if(!window.KNIHOVNA){ setTimeout(jdi,100); return; } KNIHOVNA.sitZKodu(h).then(m=>{ const n=KNIHOVNA.sitPrijmi(m); try{ history.replaceState(null,'','#sit-'+n.id); }catch(e){} edOtevri(n.id,false); say('Situace od kamaráda: '+n.jm+' – uložena do tvých situací'); }).catch(()=>say('Odkaz na situaci je poškozený')); }; jdi(); return; }
   if(h.startsWith('sit-')){ if(!edOtevri(h.slice(4),false)) say('Situace nenalezena'); } else if(h==='editor'){ ED.stav=true; ST.zbranF='pistole'; vyberCviceni('editor'); } }
 edOdkaz(); addEventListener('hashchange',edOdkaz);
 addEventListener('resize',edForm);

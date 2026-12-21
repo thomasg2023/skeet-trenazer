@@ -155,6 +155,24 @@ const KNIHOVNA = {
   vstup: () => (lsGet('pruvodce-volby', {}) || {}).vstup || null,
   setVstup: v => { const o = lsGet('pruvodce-volby', {}) || {}; o.vstup = v; lsSet('pruvodce-volby', o); }
 };
+// sdílení situace odkazem: celá situace zabalená (deflate + base64url) v adrese – bez serveru
+const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const ub64 = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function proud(u8, T){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer()); }
+KNIHOVNA.sitKod = async m => { const c = Object.assign({}, m); delete c.dalsi; const u = new TextEncoder().encode(JSON.stringify(c));
+  if (typeof CompressionStream !== 'undefined') { try { return 'z' + b64u(await proud(u, CompressionStream)); } catch (e) {} } return 'j' + b64u(u); };
+KNIHOVNA.sitZKodu = async k => { k = String(k || '').trim(); const i = k.indexOf('sitkod='); if (i >= 0) k = k.slice(i + 7); let u = ub64(k.slice(1));
+  if (k[0] === 'z') u = await proud(u, DecompressionStream); const m = JSON.parse(new TextDecoder().decode(u)); if (!Array.isArray(m.b) || !Array.isArray(m.p)) throw new Error('kód'); return m; };
+KNIHOVNA.sitOdkaz = async m => new URL('kulove.html#sitkod=' + await KNIHOVNA.sitKod(m), location.href).href;
+// uložit cizí situaci (z odkazu) – stejná se znovu nepřidá
+KNIHOVNA.sitPrijmi = m => { const D = lsGet('cqb-situace', { akt: null, list: [] }); const pod = D.list.find(x => x.jm === m.jm && JSON.stringify(x.b) === JSON.stringify(m.b) && JSON.stringify(x.p) === JSON.stringify(m.p));
+  if (pod) return pod; const n = Object.assign({}, m, { id: 's' + Date.now().toString(36), datum: Date.now() }); D.list.push(n); D.akt = n.id; lsSet('cqb-situace', D); return n; };
+// záloha všeho, co si trenažér pamatuje (situace, kalibrace, zbraně, nastavení) do souboru a zpět
+KNIHOVNA.zaloha = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } } catch (e) {} return { app: 'skeet-trenazer', verze: 1, datum: new Date().toISOString(), data: o }; };
+KNIHOVNA.obnov = (z, jenSituace) => { if (!z || z.app !== 'skeet-trenazer' || !z.data) throw new Error('soubor');
+  let n = 0; for (const [k, v] of Object.entries(z.data)) { if (jenSituace && k !== 'cqb-situace') continue;
+    if (k === 'cqb-situace') { try { const ci = JSON.parse(v); (ci.list || []).forEach(m => { KNIHOVNA.sitPrijmi(m); n++; }); } catch (e) {} continue; }
+    try { localStorage.setItem(k, v); n++; } catch (e) {} } return n; };
 window.KNIHOVNA = KNIHOVNA;
 
 /* ---- na VR stránce: obrazovka knihy (START, pravidla, zpět do knihovny) ---- */
