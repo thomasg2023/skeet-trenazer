@@ -159,7 +159,7 @@ kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;pad
    STŘELNICE VR – pistole, puška, IPSC, drily, CQB
    Souřadnice: střelec stojí u z=0 a dívá se k -z (dolů po střelnici), y nahoru, metry.
    ========================================================================= */
-const VERZE='2026.12.20-3';
+const VERZE='2026.12.22-1';
 const $=id=>document.getElementById(id), V=THREE.Vector3;
 window.addEventListener('error',e=>{ try{ $('fb').textContent='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); }catch(_){} });
 const HASH0=location.hash;   // původní odkaz (#stanice, #editor, #sit-…) – init ho přepisuje na #pistole dřív, než se načtou pozdější disciplíny
@@ -1244,7 +1244,7 @@ if(ST.env==='mesto') setEnv('mesto');
 const CQB_POZ={}; let cqbMap=null, cqbI=0, cqbZaz=null, cqbBezi=false;
 const _ipscQ=ipscTarget; ipscTarget=function(x,y,z,o){ o=Object.assign({},o||{}); const i=cqbI++; if(cqbZaz) cqbZaz.push([x,y,z,o.ry||0,!!o.bezStojanu]);
   if(cqbMap&&cqbMap[i]){ const q=cqbMap[i]; x=q[0]; y=q[1]; z=q[2]; o.ry=q[3]; o.bezStojanu=q[4]; } return _ipscQ(x,y,z,o); };
-const _vyberQ=vyberCviceni; vyberCviceni=function(id){ const S=STAGES.find(s=>s.id===id); const mix=S&&S.cat==='cqb'&&id!=='rukojmi'&&!cqbBezi;
+const _vyberQ=vyberCviceni; vyberCviceni=function(id){ const S=STAGES.find(s=>s.id===id); const mix=S&&S.cat==='cqb'&&id!=='rukojmi'&&id!=='editor'&&!cqbBezi;   // editor: terče stojí přesně tam, kam je postavíš
   if(!mix) return _vyberQ(id);
   cqbBezi=true; try{
     if(!CQB_POZ[id]){ cqbI=0; cqbZaz=[]; cqbMap=null; _vyberQ(id); CQB_POZ[id]=cqbZaz; cqbZaz=null; }   // poprvé jen zjistit, kde terče stojí
@@ -2678,7 +2678,7 @@ function edRezim(stav){ ED.stav=stav; if(ED.startM) ED.startM.visible=stav; if(E
 function edOtevri(id,stav){ const d=edData(); const m=d.list.find(x=>x.id===id); if(!m) return false; ED.mapa=m; d.akt=id; LS.set('cqb-situace',d); ED.stav=stav; ST.zbranF='pistole'; vyberCviceni('editor'); return true; }
 const _rtED=realTick; realTick=function(dt){ _rtED(dt); try{ edDvereTick(dt); }catch(e){} };
 // pokud ještě čekají vyskakující hrozby, není hotovo
-const _akED=autoKonec; autoKonec=function(){ if(ED.on&&ST.stage&&ST.stage.id==='editor'&&ED.cekaji.some(c=>c.p[0]==='hrozba2')) return false; return _akED(); };
+const _akED=autoKonec; autoKonec=function(){ if(ED.on&&ST.stage&&ST.stage.id==='editor'){ if(ED.cekaji.some(c=>c.p[0]==='hrozba2')) return false; if(TG.some(t=>t.typ==='popper'&&!t.down)) return false; } return _akED(); };
 // fire: ve stavění staví
 const _fireE=fire; fire=function(){ if(ED.on&&ED.stav&&ST.stage&&ST.stage.id==='editor'){ edPostav(); return; } return _fireE.apply(this,arguments); };
 // vyberCviceni: mimo editor vypnout
@@ -2745,6 +2745,12 @@ function edForm(){ let d=document.getElementById('edBox'); const ukaz=ED.on&&ST.
 function edOdkaz(){ const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('sitkod=')){ const jdi=()=>{ if(!window.KNIHOVNA){ setTimeout(jdi,100); return; } KNIHOVNA.sitZKodu(h).then(m=>{ const n=KNIHOVNA.sitPrijmi(m); try{ history.replaceState(null,'','#sit-'+n.id); }catch(e){} edOtevri(n.id,false); say('Situace od kamaráda: '+n.jm+' – uložena do tvých situací'); }).catch(()=>say('Odkaz na situaci je poškozený')); }; jdi(); return; }
   if(h.startsWith('sit-')){ if(!edOtevri(h.slice(4),false)) say('Situace nenalezena'); } else if(h==='editor'){ ED.stav=true; ST.zbranF='pistole'; vyberCviceni('editor'); } }
+// CQB / IPSC: výstřel před pípnutím nebo bez START pokus neruší, ale rovnou ho spustí (dřív se tiše zrušil a scéna pak nešla dokončit)
+const _fireAuto=fire; fire=function(){ const S=ST.stage;
+  if(S&&(S.cat==='cqb'||S.mode==='ipsc'||S.mode==='idpa')&&(ST.phase==='idle'||ST.phase==='ready')&&!(S.id==='editor'&&typeof ED!=='undefined'&&ED.stav)&&!ST.reloading){
+    if(ST.phase==='idle'){ ST.shots=[]; if(!(ST.mag>0)) ST.mag=S.mag; }
+    ST.phase='run'; ST.t0=performance.now()/1000; try{ sBeep(); }catch(e){} say('Start – čas běží'); }
+  return _fireAuto.apply(this,arguments); };
 // původní odkaz vrátit do adresy (init ho přepsal) a teprve teď ho zpracovat – všechny disciplíny už jsou známé
 if(HASH0&&location.hash!==HASH0){ try{ history.replaceState(null,'',location.pathname+location.search+HASH0); }catch(e){} }
 edOdkaz(); addEventListener('hashchange',edOdkaz);
