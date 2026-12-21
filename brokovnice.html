@@ -2128,7 +2128,7 @@ function setMode(m){progExit(); st.mode=m; clearField(); if(st.station===7)place
 /* ---------- Pozice střelce ---------- */
 let yaw=0,pitch=0.12;
 function placeDolly(){
-  if(jePark()){ const V0=ven(), S=V0.st[st.station]; dolly.position.set(V0.C.x+S.p[0],0,V0.C.z+S.p[2]); dolly.rotation.set(0,S.yaw,0);
+  if(jePark()){ const V0=ven(); if(!V0.st[st.station]) st.station=0; const S=V0.st[st.station]; dolly.position.set(V0.C.x+S.p[0],0,V0.C.z+S.p[2]); dolly.rotation.set(0,S.yaw,0);
     if(!st.inXR){camera.position.set(0,1.65,0); yaw=0; pitch=0.12; applyLook();} return; }
   if(st.disc==='trap'){ const p=TRAP_ST[st.station]; const z=st.trapKind==='ata'?TZ+st.ataYd*0.9144:p.z; dolly.position.set(p.x,0,z); dolly.rotation.set(0,0,0);
     if(!st.inXR){camera.position.set(0,1.65,0); yaw=0; pitch=0.02; applyLook();} return; }
@@ -2334,7 +2334,9 @@ vrBtn.onclick=async()=>{
   try{
     ostrostPred(); const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
     camera.position.set(0,0,0); camera.rotation.set(0,0,0);
-    await renderer.xr.setSession(s); setTimeout(panelOtevri,600); ostrostPo(s); syncHands(); st.inXR=true; hudMesh.visible=true; vrBtn.textContent=tr('Ukončit VR');
+    await renderer.xr.setSession(s);
+    // z knihovny (?kniha=): bez nabídky rovnou na stanoviště – terč na grip nebo hlas
+    if(/[?&]kniha=/.test(location.search)) setTimeout(()=>{ panelZavri(); say(st.disc==='trap'?'Připraven – grip nebo „HOP“ = terč':'Připraven – grip nebo „PULL“ = terč. Nabídka: tlačítko Y/B'); drawHud(); },700); else setTimeout(panelOtevri,600); ostrostPo(s); syncHands(); st.inXR=true; hudMesh.visible=true; vrBtn.textContent=tr('Ukončit VR');
     s.addEventListener('visibilitychange',()=>{ if(s.visibilityState==='visible'){ try{ audio(); }catch(e){} syncHands(); applyCorr(); clock.getDelta(); drawHud(); } });
     s.addEventListener('inputsourceschange',()=>{ setTimeout(()=>{ syncHands(); applyCorr(); },100); });
     s.addEventListener('end',()=>{st.inXR=false; panel.visible=false; panelOpen=false; hudMesh.visible=false; vrBtn.textContent=tr('Vstoupit do VR'); resize(); placeDolly();});

@@ -162,6 +162,7 @@ kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 const VERZE='2026.12.20-3';
 const $=id=>document.getElementById(id), V=THREE.Vector3;
 window.addEventListener('error',e=>{ try{ $('fb').textContent='Chyba programu (verze '+VERZE+'): '+(e.message||'?'); }catch(_){} });
+const HASH0=location.hash;   // původní odkaz (#stanice, #editor, #sit-…) – init ho přepisuje na #pistole dřív, než se načtou pozdější disciplíny
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const stage=$('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(2,devicePixelRatio)); renderer.xr.enabled=true;
@@ -2263,7 +2264,9 @@ addEventListener('resize',resize); resize();
   let ok=false; try{ ok=await navigator.xr.isSessionSupported('immersive-vr'); }catch(e){} if(!ok){ b.disabled=true; $('vrNote').textContent='VR není k dispozici – otevřete stránku v Questu.'; return; }
   b.onclick=async()=>{ const cur=renderer.xr.getSession(); if(cur){ cur.end(); return; } audio();
     const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}); renderer.xr.setReferenceSpaceType('local-floor'); await renderer.xr.setSession(s);
-    ST.inXR=true; camera.position.set(0,0,0); gunPlace(); b.textContent='Ukončit VR'; setTimeout(showMenu,500);
+    ST.inXR=true; camera.position.set(0,0,0); gunPlace(); b.textContent='Ukončit VR';
+    // z knihovny (?kniha=): bez nabídky rovnou do akce – start s odpočtem; jinak nabídka
+    if(/[?&]kniha=/.test(location.search)) setTimeout(()=>{ hidePanel(); if(ST.stage&&ST.phase==='idle'&&!(ST.stage.id==='editor'&&typeof ED!=='undefined'&&ED.stav)) start(); },1200); else setTimeout(showMenu,500);
     s.addEventListener('end',()=>{ ST.inXR=false; panel.visible=false; wrist.visible=false; camera.position.set(0,1.65,0); gunPlace(); b.textContent='Vstoupit do VR'; resize(); }); };
 })();
 // stránka
@@ -2742,7 +2745,10 @@ function edForm(){ let d=document.getElementById('edBox'); const ukaz=ED.on&&ST.
 function edOdkaz(){ const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('sitkod=')){ const jdi=()=>{ if(!window.KNIHOVNA){ setTimeout(jdi,100); return; } KNIHOVNA.sitZKodu(h).then(m=>{ const n=KNIHOVNA.sitPrijmi(m); try{ history.replaceState(null,'','#sit-'+n.id); }catch(e){} edOtevri(n.id,false); say('Situace od kamaráda: '+n.jm+' – uložena do tvých situací'); }).catch(()=>say('Odkaz na situaci je poškozený')); }; jdi(); return; }
   if(h.startsWith('sit-')){ if(!edOtevri(h.slice(4),false)) say('Situace nenalezena'); } else if(h==='editor'){ ED.stav=true; ST.zbranF='pistole'; vyberCviceni('editor'); } }
+// původní odkaz vrátit do adresy (init ho přepsal) a teprve teď ho zpracovat – všechny disciplíny už jsou známé
+if(HASH0&&location.hash!==HASH0){ try{ history.replaceState(null,'',location.pathname+location.search+HASH0); }catch(e){} }
 edOdkaz(); addEventListener('hashchange',edOdkaz);
+{ const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(); if(h&&h!=='editor'&&!h.startsWith('sit')&&(!ST.stage||ST.stage.id!==h)&&STAGES.some(s=>s.id===h)) odkaz(); }
 addEventListener('resize',edForm);
 </script>
 <script src="knihy.js"></script>
