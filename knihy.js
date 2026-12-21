@@ -49,6 +49,10 @@ const P = {
          'U víceúrovňových míst se po vyčištění rozsvítí zelený východ – projdi do další úrovně.'],
   rukojmi: ['Rukojmí: útočník se kryje za rukojmím a míří mu na hlavu. Střílej jen tam, kde netrefíš rukojmí – nejlépe hlava útočníka.'],
   noc: ['Noční dům: tma, máš svítilnu pod hlavní. Svítíš tam, kam míříš – rozhoduj, než vystřelíš.'],
+  editor: ['Stavíš z kostek 0,5 m jako v Minecraftu – zdi, kryty, bedny – a rozmístíš hrozby, civilisty, terče a start. Můžeš začít v existujícím prostoru (dům, metro, supermarket…) a rozšířit ho.',
+            'V brýlích: míříš zbraní, spoušť = postavit, spoušť druhého ovladače = smazat, grip = otočit, X = další předmět, Y = paleta a nabídka (HRÁT, základ, nová situace).',
+            'Na počítači: klik = postavit, X = smazat, 1–9 = předmět, R = otočit, P = hrát. Situaci můžeš poslat jako kód a kamarád si ji vloží.'],
+  moje: ['Tvoje vlastní situace z editoru. Hrozby zneškodni, civilisty nestřílej. Upravit ji můžeš v Editoru situací (tlačítko STAVĚT v nabídce).'],
   // střelnice (ostrá střelba se spouští, bez brýlí)
   strel: ['Ostrá střelba na skutečné střelnici, bez brýlí. Spoušť na zbrani v režimu STŘELNICE (podrž tlačítko 5 s).',
           'Otevře se záznam – připoj spoušť, program se nastaví sám, dej START a telefon do kapsy. Po položce STOP a uvidíš rozbor pohybu.']
@@ -113,7 +117,9 @@ const OBLASTI = [
       { id:'metro', n:'Metro', s:'nástupiště', url:K+'metro', barva:'#5e5030', pr:'takt' },
       { id:'chodby', n:'Metro', s:'chodby', url:K+'chodby', barva:'#57492e', pr:'takt' },
       { id:'bus', n:'Autobus', s:'úzký prostor', url:K+'bus', barva:'#7a6a2a', pr:'takt' },
-      { id:'trosky', n:'Postapo', s:'vrakoviště', url:K+'trosky', barva:'#5b4636', pr:'takt' } ]} ]},
+      { id:'trosky', n:'Postapo', s:'vrakoviště', url:K+'trosky', barva:'#5b4636', pr:'takt' } ]},
+    { n:'Moje situace', moje:true, knihy:[
+      { id:'editor', n:'Editor situací', s:'stavíš z kostek · Minecraft', url:K+'editor', barva:'#2f6d5a', pr:'editor' } ]} ]},
   { id:'strel', n:'Na střelnici', s:'ostrá střelba se spouští, bez brýlí – rozbor pohybu', police:[
     { n:'Brokovnice', knihy:[
       { id:'s-skeet', n:'Skeet 25', s:'záznam po stanovištích', url:Z+'2', barva:'#6e5a46', pr:'strel' },
@@ -129,6 +135,9 @@ const OBLASTI = [
 ];
 // v aplikaci zdarma (ostatní v plné verzi)
 const ZDARMA = ['skeet-cviceni', 'p25', 'classic'];
+// vlastní situace z editoru (cqb-situace) jako knihy na polici Moje situace
+try { const D = JSON.parse(localStorage.getItem('cqb-situace') || 'null'), pol = OBLASTI[1].police.find(p => p.moje), ZN = {dum:'dům',roh:'chodba',auto:'ulice',trosky:'postapo',market:'supermarket',oc:'OC',chodby:'metro',metro:'metro',bus:'autobus'};
+  if (D && Array.isArray(D.list) && pol) D.list.slice().sort((a, b) => (b.datum || 0) - (a.datum || 0)).forEach((m, i) => pol.knihy.push({ id:'sit-' + m.id, n:m.jm || 'Situace', s:(ZN[m.zaklad] || 'vlastní prostor') + ' · ' + ((n) => n + (n === 1 ? ' hrozba' : n >= 2 && n <= 4 ? ' hrozby' : ' hrozeb'))((m.p || []).filter(p => p[0] === 'hrozba').length), url:K + 'sit-' + m.id, barva:['#3d5a4a','#4a4f6b','#6b4a3d','#3d566b'][i % 4], pr:'moje' })); } catch (e) {}
 const VSE = []; OBLASTI.forEach(o => o.police.forEach(p => p.knihy.forEach(k => { k.oblast = o.id; k.police = p.n; k.pravidla = P[k.pr] || []; k.zdarma = ZDARMA.includes(k.id); VSE.push(k); })));
 function lsGet(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
